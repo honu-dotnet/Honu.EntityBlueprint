@@ -1,0 +1,9 @@
+description: DevExpress XPO – persistent classes (partial), associations, aggregation
+defaults:
+  baseClass: XPCustomObject
+outputs:
+  - template: entity.sbn
+    foreach: entity
+    path: "{{ entity.name }}.g.cs"
+  - template: enums.sbn
+    path: "Enums.g.cs"

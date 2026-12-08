@@ -1,0 +1,69 @@
+name: Bug report
+description: The generator rejects a valid model, accepts an invalid one, or generates wrong code.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before filing: run `honu-ear <model.yaml> --check`. Errors and warnings come with line
+        numbers, and many of them say what to change. If the message itself is wrong or
+        unclear, that is a bug too - file it.
+
+  - type: input
+    id: version
+    attributes:
+      label: honu-ear version
+      description: The package version, or the commit SHA if you build from source.
+      placeholder: 0.1.0-preview.3
+    validations:
+      required: true
+
+  - type: dropdown
+    id: target
+    attributes:
+      label: Which target?
+      multiple: true
+      options:
+        - ef (Entity Framework Core)
+        - xpo (DevExpress XPO)
+        - litedb (LiteDB)
+        - mermaid (diagram)
+        - My own template folder
+        - None - loading or validating the model
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: What happens
+      description: What you observed - the error message, the compiler error in the generated code, the wrong database behaviour - and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: model
+    attributes:
+      label: Model
+      description: |
+        The smallest model that shows it. Usually two or three entities and the relation
+        between them are enough.
+      render: yaml
+    validations:
+      required: true
+
+  - type: textarea
+    id: generated
+    attributes:
+      label: Generated code
+      description: The part of the generated code that is wrong, if the problem is in the output.
+      render: csharp
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I looked for an existing issue describing this.
+          required: true
+        - label: I ran `honu-ear <model.yaml> --check` on the model above.

@@ -1,0 +1,45 @@
+name: Feature request
+description: Propose something the model notation, a target or the tool does not do.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Worth knowing before you write: generation rules are plain Scriban templates. A
+        different mapping, or a whole new target (Dapper, TypeScript types, …), can usually be
+        done in your own template folder (`-t path/to/folder`) without changing the tool. A
+        request is most useful when it needs something templates cannot see today - a new
+        notation in the model, or information the model does not expose.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: |
+        What are you trying to model or generate, and where does honu-ear get in the way?
+        Describe the situation rather than the syntax you have in mind - the shape of the
+        solution comes after.
+    validations:
+      required: true
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What you do today
+      description: The workaround you are living with - a hand-written partial class, a patched template - and what it costs. "Nothing works" is a valid answer.
+    validations:
+      required: true
+
+  - type: textarea
+    id: shape
+    attributes:
+      label: How it might look
+      description: Optional. Sketch the model notation or the generated code if you already have one in mind.
+      render: yaml
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I would be willing to open a PR for this.

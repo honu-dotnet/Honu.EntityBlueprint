@@ -1,0 +1,72 @@
+# EAR notation – target-neutral domain model (source of truth for XPO, EF Core, LiteDB, diagrams)
+model: Shop
+namespace: Shop.Domain
+idType: int                     # int | long | guid – the "Id" key is generated automatically
+
+# Per-target options (override defaults from templates/<target>/target.yaml)
+targets:
+  xpo:    { namespace: Shop.Data.Xpo }
+  ef:     { namespace: Shop.Data.Ef, context: ShopDbContext }
+  litedb: { namespace: Shop.Data.LiteDb }
+
+enums:
+  OrderStatus: [New, Paid, Shipped, Cancelled]
+
+entities:
+  Customer:
+    properties:
+      Name:      string(100) index
+      Email:     string(200)? unique
+      IsVip:     bool
+      CreatedAt: datetime
+
+  CustomerProfile:
+    properties:
+      Note:      string?                # no length = unlimited text
+      BirthDate: date?
+
+  Address:
+    plural: Addresses
+    properties:
+      Street: string(200)
+      City:   string(100) index
+      Zip:    string(10)?
+
+  Order:
+    properties:
+      Number:    string(20) unique
+      Status:    OrderStatus
+      OrderedAt: datetime
+      Note:      string(500)?
+
+  OrderItem:
+    properties:
+      Quantity:  int
+      UnitPrice: decimal(18,2)
+
+  Product:
+    properties:
+      Code:  string(30) unique
+      Name:  string(200)
+      Price:
+        type: decimal(18,2)
+        ef: { column: ListPrice }      # exception for one target only
+    ef:  { table: CatalogProducts }
+    xpo: { table: CatalogProduct }
+
+  Tag:
+    properties:
+      Name: string(50) unique
+
+# Relations:  Entity.navigation  <multiplicity>--<multiplicity>  Entity.navigation  [owned]
+#   multiplicity: 1 | 0..1 | *   (UML style: the number next to an entity says how many of it the other side has)
+#   owned = the left side owns the right side (composition): cascade delete, embedded document in LiteDB
+#   a navigation can be omitted => unidirectional relation
+relations:
+  - Customer.Profile    1--0..1  CustomerProfile.Customer  owned
+  - Customer.Orders     1--*     Order.Customer
+  - Order.Items         1--*     OrderItem.Order           owned
+  - OrderItem.Product   *--1     Product
+  - Order.ShippingAddress *--0..1 Address
+  - Customer.Addresses  *--*     Address.Customers
+  - Product.Tags        *--*     Tag.Products

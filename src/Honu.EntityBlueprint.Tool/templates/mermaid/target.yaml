@@ -1,0 +1,4 @@
+description: Mermaid ER diagram (renders on GitHub, Azure DevOps, VS Code, mermaid.live)
+outputs:
+  - template: diagram.sbn
+    path: "{{ model.name }}{{ if focus }}.{{ focus }}{{ end }}.md"

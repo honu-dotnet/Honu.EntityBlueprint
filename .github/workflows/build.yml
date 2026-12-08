@@ -1,0 +1,180 @@
+name: Build
+
+# Shared by ci.yml and publish.yml so the two never drift apart. Not triggerable on its own -
+# it has no push, pull_request or workflow_dispatch trigger, so it does not clutter the
+# Actions list with a runnable entry.
+on:
+  workflow_call:
+    outputs:
+      version:
+        description: Package version produced by this build.
+        value: ${{ jobs.build.outputs.version }}
+      prerelease:
+        description: Whether that version carries a prerelease label.
+        value: ${{ jobs.build.outputs.prerelease }}
+
+env:
+  # targets/version.targets reads this.
+  IS_CI: 'true'
+  CONFIGURATION: Release
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+  DOTNET_NOLOGO: '1'
+
+jobs:
+  # Builds and packs what ships - the library and the honu-ear tool - and checks it against the
+  # samples: the sample model must validate, the committed generated code must be exactly what
+  # the current templates produce, and that code must work against real databases.
+  build:
+    name: Build, check and pack
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.pack.outputs.version }}
+      prerelease: ${{ steps.pack.outputs.prerelease }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # GitInfo derives the base version from the nearest v* tag, so the full history and
+          # the tags have to be there. The default shallow checkout would silently yield 0.0.0.
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Environment
+        run: dotnet --info
+
+      - name: Resolve version inputs
+        id: version
+        shell: bash
+        run: |
+          # Fail loudly rather than falling through to an empty version: a missing git history
+          # would otherwise quietly produce a nonsense package version.
+          set -euo pipefail
+
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            GIT_BRANCH="tags/${{ github.ref_name }}"
+            COMMITS=0
+          else
+            GIT_BRANCH="${{ github.ref_name }}"
+            LAST_TAG=$(git describe --tags --match "v*" --abbrev=0 2>/dev/null || echo "")
+            if [ -n "$LAST_TAG" ]; then
+              COMMITS=$(git rev-list --count "${LAST_TAG}..HEAD")
+            else
+              COMMITS=$(git rev-list --count HEAD)
+            fi
+          fi
+
+          GIT_COMMIT=$(git rev-parse --short HEAD)
+
+          echo "branch=$GIT_BRANCH" >> "$GITHUB_OUTPUT"
+          echo "commit=$GIT_COMMIT" >> "$GITHUB_OUTPUT"
+          echo "commits=$COMMITS"   >> "$GITHUB_OUTPUT"
+
+          echo "CiBranch        = $GIT_BRANCH"
+          echo "CiCommit        = $GIT_COMMIT"
+          echo "Last version tag= ${LAST_TAG:-<none>}"
+          echo "CommitsSinceTag = $COMMITS"
+
+      - name: Restore
+        run: dotnet restore Honu.EntityBlueprint.slnx
+
+      # The version properties are MSBuild *global* properties, so they are part of a project's
+      # identity. Passing them to some commands and not others would build the library twice
+      # and leave the second, differently stamped copy in the output. Keep them identical
+      # across build and pack - and do not let anything else rebuild the tool in between
+      # (hence generate.ps1 -NoBuild below).
+      #
+      # CiBranch / CiCommit / CommitsSinceTag rather than GitBranch / GitCommit / GitCommits:
+      # GitInfo owns the latter, cannot have them supplied as global properties, and fails with
+      # MSB4186 when they are.
+      #
+      # Building the tool builds the library too, with the same properties.
+      - name: Build library and tool
+        run: >
+          dotnet build src/Honu.EntityBlueprint.Tool/Honu.EntityBlueprint.Tool.csproj
+          -c ${{ env.CONFIGURATION }}
+          --no-restore
+          -p:CiBranch=${{ steps.version.outputs.branch }}
+          -p:CiCommit=${{ steps.version.outputs.commit }}
+          -p:CommitsSinceTag=${{ steps.version.outputs.commits }}
+
+      - name: Validate the sample model
+        run: >
+          dotnet src/Honu.EntityBlueprint.Tool/bin/${{ env.CONFIGURATION }}/net10.0/Honu.EntityBlueprint.Tool.dll
+          samples/shop.model.yaml --check
+
+      # The generated code in samples/ is committed so that changes to the templates show up in
+      # review as changes to real code. This fails when a template changed but the samples were
+      # not regenerated (run samples/generate.ps1 and commit the result).
+      - name: Generated samples are up to date
+        shell: pwsh
+        run: |
+          ./samples/generate.ps1 -Configuration $env:CONFIGURATION -NoBuild
+          $changes = git status --porcelain -- samples
+          if ($changes) {
+            git --no-pager diff -- samples
+            Write-Output $changes
+            Write-Output "::error::samples/ is out of date - run samples/generate.ps1 and commit the result."
+            exit 1
+          }
+
+      # Each sample runs its generated code against a real database (SQLite for EF Core and
+      # XPO, an in-memory LiteDB) and exits non-zero on the first failed check. The samples do
+      # not reference the library, so they need none of the version properties.
+      - name: Smoke test - EF Core
+        run: dotnet run --project samples/Shop.Ef -c ${{ env.CONFIGURATION }}
+
+      - name: Smoke test - XPO
+        run: dotnet run --project samples/Shop.Xpo -c ${{ env.CONFIGURATION }}
+
+      - name: Smoke test - LiteDB
+        run: dotnet run --project samples/Shop.LiteDb -c ${{ env.CONFIGURATION }}
+
+      - name: Pack
+        id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for project in Honu.EntityBlueprint Honu.EntityBlueprint.Tool; do
+            dotnet pack "src/$project/$project.csproj" \
+              -c "$CONFIGURATION" \
+              --no-build \
+              -o artifacts/packages \
+              -p:CiBranch=${{ steps.version.outputs.branch }} \
+              -p:CiCommit=${{ steps.version.outputs.commit }} \
+              -p:CommitsSinceTag=${{ steps.version.outputs.commits }}
+          done
+
+          # Both packages carry the same version; read it off the tool's.
+          PACKAGE=$(ls artifacts/packages/Honu.EntityBlueprint.Tool.*.nupkg | head -1)
+          VERSION=$(basename "$PACKAGE" .nupkg | sed 's/^Honu\.EntityBlueprint\.Tool\.//')
+
+          # Anything with a prerelease label is not a stable release; the scheme puts
+          # development on -preview.N and ships stable only from a tag with patch > 0.
+          case "$VERSION" in
+            *-*) PRERELEASE=true ;;
+            *)   PRERELEASE=false ;;
+          esac
+
+          echo "version=$VERSION"       >> "$GITHUB_OUTPUT"
+          echo "prerelease=$PRERELEASE" >> "$GITHUB_OUTPUT"
+
+          echo "Packed $VERSION (prerelease=$PRERELEASE)"
+          ls -1 artifacts/packages
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: |
+            artifacts/packages/*.nupkg
+            artifacts/packages/*.snupkg
+          if-no-files-found: error
+          retention-days: 7

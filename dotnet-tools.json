@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "honu.entityblueprint.tool": {
+      "version": "0.1.0-preview.0",
+      "commands": [
+        "honu-ear"
+      ],
+      "rollForward": false
+    }
+  }
+}

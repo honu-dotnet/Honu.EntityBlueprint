@@ -1,0 +1,11 @@
+description: Entity Framework Core – POCO entities, IEntityTypeConfiguration, DbContext (all partial)
+defaults:
+  context: ""          # DbContext class name; empty = <Model>DbContext
+outputs:
+  - template: entity.sbn
+    foreach: entity
+    path: "{{ entity.name }}.g.cs"
+  - template: context.sbn
+    path: "{{ if target.options.context != '' }}{{ target.options.context }}{{ else }}{{ model.name }}DbContext{{ end }}.g.cs"
+  - template: enums.sbn
+    path: "Enums.g.cs"

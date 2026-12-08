@@ -1,0 +1,11 @@
+description: LiteDB – POCO documents; owned entities are embedded in their owner, other relations use [BsonRef]
+defaults:
+  database: ""         # name of the static class with collections; empty = <Model>LiteDb
+outputs:
+  - template: entity.sbn
+    foreach: entity
+    path: "{{ entity.name }}.g.cs"
+  - template: database.sbn
+    path: "{{ if target.options.database != '' }}{{ target.options.database }}{{ else }}{{ model.name }}LiteDb{{ end }}.g.cs"
+  - template: enums.sbn
+    path: "Enums.g.cs"

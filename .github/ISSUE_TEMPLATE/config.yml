@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question about using honu-ear
+    url: https://github.com/honu-dotnet/Honu.EntityBlueprint/discussions
+    about: How-to questions and design discussion go to Discussions, not the issue tracker.
+  - name: Documentation
+    url: https://github.com/honu-dotnet/Honu.EntityBlueprint/wiki
+    about: Model format, targets, writing templates and the CLI reference.

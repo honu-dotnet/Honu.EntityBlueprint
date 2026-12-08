@@ -1,0 +1,17 @@
+<Project>
+	<!--
+		Shared build logic for the shipped projects (library and tool): package metadata and
+		versioning from git tags. The sample projects are not versioned or packed, so this
+		lives under src/ only.
+	-->
+	<Import Project="$(MSBuildThisFileDirectory)..\targets\default.targets" />
+
+	<PropertyGroup>
+		<!-- Symbols go to a separate .snupkg, which the release attaches next to the .nupkg. -->
+		<IncludeSymbols>true</IncludeSymbols>
+		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
+		<!-- Repository URL and commit in the package, taken from git by Source Link. GitHub
+		     Packages uses the URL to link the package to this repository. -->
+		<PublishRepositoryUrl>true</PublishRepositoryUrl>
+	</PropertyGroup>
+</Project>
