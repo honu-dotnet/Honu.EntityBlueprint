@@ -110,14 +110,36 @@
 								and '$(IsTagBuild)' != 'true'">$([MSBuild]::Add($(CommitsSinceTag), 1000))</BuildNumber>
 
 			<!--
-				Patch, pod který se řadí previews.
+				Základ verze z tagu: major.minor.patch a label (to, co je v tagu za pomlčkou).
 
-				Po stabilním vydání (patch > 0) míří další preview na NÁSLEDUJÍCÍ patch, aby se
-				neřadilo pod už vydanou verzi: 10.0.1 < 10.0.2-preview.1 < 10.0.2. Na vývojové
-				řadě (patch == 0) se neinkrementuje, tam previews sedí přímo na patchi z tagu.
+				Mimo tag build se bere to, co našel GitInfo (nejbližší v* tag přes git describe).
+				V tag buildu se verze čte přímo z názvu tagu, který build spustil: na jednom
+				commitu mohou být dva tagy (v0.1.0-preview.2 a pak v0.1.0) a git describe by
+				mohl vrátit kterýkoli z nich.
 			-->
-			<PreviewPatch>$(GitBaseVersionPatch)</PreviewPatch>
-			<PreviewPatch Condition="'$(GitBaseVersionPatch)' != '0' and '$(CommitsSinceTag)' != '0'">$([MSBuild]::Add($(GitBaseVersionPatch), 1))</PreviewPatch>
+			<VerMajor>$(GitBaseVersionMajor)</VerMajor>
+			<VerMinor>$(GitBaseVersionMinor)</VerMinor>
+			<VerPatch>$(GitBaseVersionPatch)</VerPatch>
+			<VerLabel>$(GitSemVerLabel)</VerLabel>
+
+			<CiTag Condition="'$(IsTagBuild)' == 'true'">$(CiBranch.Substring(5))</CiTag>
+			<CiTagPattern>^v(?&lt;MAJOR&gt;\d+)\.(?&lt;MINOR&gt;\d+)\.(?&lt;PATCH&gt;\d+)(?:-(?&lt;LABEL&gt;[0-9A-Za-z.-]+))?$</CiTagPattern>
+			<IsValidCiTag>false</IsValidCiTag>
+			<IsValidCiTag Condition="'$(CiTag)' != '' and $([System.Text.RegularExpressions.Regex]::IsMatch($(CiTag), $(CiTagPattern)))">true</IsValidCiTag>
+			<VerMajor Condition="'$(IsValidCiTag)' == 'true'">$([System.Text.RegularExpressions.Regex]::Match($(CiTag), $(CiTagPattern)).Groups['MAJOR'].Value)</VerMajor>
+			<VerMinor Condition="'$(IsValidCiTag)' == 'true'">$([System.Text.RegularExpressions.Regex]::Match($(CiTag), $(CiTagPattern)).Groups['MINOR'].Value)</VerMinor>
+			<VerPatch Condition="'$(IsValidCiTag)' == 'true'">$([System.Text.RegularExpressions.Regex]::Match($(CiTag), $(CiTagPattern)).Groups['PATCH'].Value)</VerPatch>
+			<VerLabel Condition="'$(IsValidCiTag)' == 'true'">$([System.Text.RegularExpressions.Regex]::Match($(CiTag), $(CiTagPattern)).Groups['LABEL'].Value)</VerLabel>
+
+			<!--
+				Patch, na který míří snapshoty.
+
+				Po stabilním tagu (bez labelu) míří snapshoty na NÁSLEDUJÍCÍ patch, aby se
+				neřadily pod už vydanou verzi: 0.1.0 < 0.1.1-dev.3. Po preview tagu zůstává
+				patch z tagu, snapshoty pokračují za tím preview: 0.1.0-preview.2.5 < 0.1.0.
+			-->
+			<NextPatch>$(VerPatch)</NextPatch>
+			<NextPatch Condition="'$(VerLabel)' == '' and '$(CommitsSinceTag)' != '0'">$([MSBuild]::Add($(VerPatch), 1))</NextPatch>
 
 			<!--
 				POZOR: hodnota property musí být na jednom řádku. MSBuild whitespace v hodnotě
@@ -125,35 +147,29 @@
 			-->
 
 			<!-- Verze snapshotu na ostatních větvích: major.minor.patch.BuildNumber-Branch.Commit -->
-			<Version>$(GitBaseVersionMajor).$(GitBaseVersionMinor).$(PreviewPatch).$(BuildNumber)-$(BranchCustom).$(CiCommit)</Version>
+			<Version>$(VerMajor).$(VerMinor).$(NextPatch).$(BuildNumber)-$(BranchCustom).$(CiCommit)</Version>
 
 			<!--
-				Patch v tagu rozhoduje, o jaký druh vydání jde:
+				Na main, release větvích a v tag buildech rozhoduje o druhu verze tag:
 
-				  patch == 0  vývojová řada, nikdy se nevydává stabilně -> vždy preview
-				  patch > 0   vydání
+				  tag v0.1.0-preview.1, přesně na tagu   0.1.0-preview.1      preview
+				  N commitů po v0.1.0-preview.1          0.1.0-preview.1.N    snapshot preview
+				  tag v0.1.0, přesně na tagu             0.1.0                stabilní vydání
+				  N commitů po v0.1.0                    0.1.1-dev.N          snapshot další verze
 
-				Díky tomu může CI publikovat na každý tag bez výjimek: tag v10.0.0 vyrobí
-				10.0.0-preview.0 (otevření vývojové řady), tag v10.0.1 vyrobí stabilní 10.0.1.
+				Pořadí podle SemVer / NuGet:
+				  0.1.0-preview.1 < 0.1.0-preview.1.N < 0.1.0-preview.2 < 0.1.0 < 0.1.1-dev.N
+				  ("dev" se řadí před "preview", takže 0.1.1-dev.N < 0.1.1-preview.1)
 
-				Preview se řadí pod stabilní verzi téhož čísla (10.0.0-preview.8 < 10.0.0),
-				proto se na patchi 0 stabilní verze nikdy nevydává. Previews po stabilním
-				vydání míří na následující patch (viz PreviewPatch výše), takže se řadí nad
-				právě vydanou verzi a žádný další tag k otevření řady není potřeba.
+				Novou řadu (0.2, 1.0) otevírá první preview tag, např. v1.0.0-preview.1.
 			-->
+			<IsOfficialBuild>false</IsOfficialBuild>
+			<IsOfficialBuild Condition="'$(IsMainBranch)' == 'true' or '$(IsReleaseBranch)' == 'true' or '$(IsTagBuild)' == 'true'">true</IsOfficialBuild>
 
-			<!-- Preview: vývojová řada, nebo cokoli netagovaného na main/release -->
-			<Version Condition="( ('$(IsMainBranch)' == 'true'
-								or '$(IsReleaseBranch)' == 'true'
-								or '$(IsTagBuild)' == 'true')
-								and ('$(GitBaseVersionPatch)' == '0' or '$(CommitsSinceTag)' != '0') )">$(GitBaseVersionMajor).$(GitBaseVersionMinor).$(PreviewPatch)-preview.$(CommitsSinceTag)</Version>
-
-			<!-- Stabilní vydání: tag s patchem > 0, přesně na tagu -->
-			<Version Condition="( ('$(IsMainBranch)' == 'true'
-								or '$(IsReleaseBranch)' == 'true'
-								or '$(IsTagBuild)' == 'true')
-								and '$(GitBaseVersionPatch)' != '0'
-								and '$(CommitsSinceTag)' == '0' )">$(GitBaseVersionMajor).$(GitBaseVersionMinor).$(GitBaseVersionPatch)</Version>
+			<Version Condition="'$(IsOfficialBuild)' == 'true' and '$(CommitsSinceTag)' == '0' and '$(VerLabel)' == ''">$(VerMajor).$(VerMinor).$(VerPatch)</Version>
+			<Version Condition="'$(IsOfficialBuild)' == 'true' and '$(CommitsSinceTag)' == '0' and '$(VerLabel)' != ''">$(VerMajor).$(VerMinor).$(VerPatch)-$(VerLabel)</Version>
+			<Version Condition="'$(IsOfficialBuild)' == 'true' and '$(CommitsSinceTag)' != '0' and '$(VerLabel)' != ''">$(VerMajor).$(VerMinor).$(VerPatch)-$(VerLabel).$(CommitsSinceTag)</Version>
+			<Version Condition="'$(IsOfficialBuild)' == 'true' and '$(CommitsSinceTag)' != '0' and '$(VerLabel)' == ''">$(VerMajor).$(VerMinor).$(NextPatch)-dev.$(CommitsSinceTag)</Version>
 
 			<!-- Metadata pro NuGet / assembly -->
 			<PackageVersion>$(Version)</PackageVersion>

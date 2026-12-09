@@ -70,12 +70,21 @@ Core) and LiteDB.
 
 ## Versioning
 
-Versions come from git tags (`v<major>.<minor>.<patch>`), see `targets/version.targets`:
+Versions come from git tags, see `targets/version.targets`. The tag decides what a release is:
 
-- A tag with patch 0, such as `v0.1.0`, opens a development line. Builds on `main` are previews:
-  `0.1.0-preview.<commits since the tag>`.
-- A tag with patch above 0, such as `v0.1.1`, is a stable release; the build of that exact commit
-  is `0.1.1`.
+| Tag / state on `main`               | Version                | Release |
+|-------------------------------------|------------------------|---------|
+| tag `v0.1.0-preview.1`              | `0.1.0-preview.1`      | preview |
+| N commits after `v0.1.0-preview.1`  | `0.1.0-preview.1.N`    | snapshot |
+| tag `v0.1.0`                        | `0.1.0`                | stable  |
+| N commits after `v0.1.0`            | `0.1.1-dev.N`          | snapshot |
+
+- A tag without a label (`v1.0.0`) is a stable release. A tag with a label
+  (`v1.0.0-preview.1`, `v1.0.0-rc.1`) is a prerelease of that version.
+- A new line (0.2, 1.0) starts with its first preview tag, e.g. `v1.0.0-preview.1`. Until then,
+  builds after a stable release target the next patch.
+- To promote a preview to stable, tag the same commit with `v1.0.0`; the tag build reads the
+  version from the tag that triggered it.
 - Other branches get `<major>.<minor>.<patch>.<1000 + commits>-<branch>.<commit>`, which never
   collides with an official build.
 

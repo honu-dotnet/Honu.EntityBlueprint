@@ -162,12 +162,13 @@ jobs:
               -p:CommitsSinceTag=${{ steps.version.outputs.commits }}
           done
 
-          # Both packages carry the same version; read it off the tool's.
+          # Every package carries the same version; read it off the tool's.
           PACKAGE=$(ls artifacts/packages/Honu.EntityBlueprint.Tool.*.nupkg | head -1)
           VERSION=$(basename "$PACKAGE" .nupkg | sed 's/^Honu\.EntityBlueprint\.Tool\.//')
 
-          # Anything with a prerelease label is not a stable release; the scheme puts
-          # development on -preview.N and ships stable only from a tag with patch > 0.
+          # Anything with a prerelease label is not a stable release: preview tags
+          # (v1.0.0-preview.1) and untagged snapshots carry one, only a plain tag (v1.0.0)
+          # does not.
           case "$VERSION" in
             *-*) PRERELEASE=true ;;
             *)   PRERELEASE=false ;;
