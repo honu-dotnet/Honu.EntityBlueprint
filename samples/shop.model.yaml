@@ -12,13 +12,21 @@ targets:
 enums:
   OrderStatus: [New, Paid, Shipped, Cancelled]
 
+# Mixins: properties shared by several entities. Each entity that includes a mixin gets a copy of
+# its properties (no table of its own) and implements the generated interface I<Mixin>.
+mixins:
+  Auditable:
+    CreatedAt:  datetime
+    ModifiedAt: datetime?
+    ModifiedBy: string(100)?
+
 entities:
   Customer:
+    includes: [Auditable]
     properties:
       Name:      string(100) index
       Email:     string(200)? unique
       IsVip:     bool
-      CreatedAt: datetime
 
   CustomerProfile:
     properties:
@@ -33,6 +41,7 @@ entities:
       Zip:    string(10)?
 
   Order:
+    includes: [Auditable]
     properties:
       Number:    string(20) unique
       Status:    OrderStatus

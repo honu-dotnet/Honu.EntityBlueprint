@@ -12,14 +12,14 @@ var address = new Address { Street = "Main Street 1", City = "Brno" };
 db.Addresses().Insert(address);
 var customer = new Customer
 {
-    Name = "John Smith", Email = "jan@example.com", CreatedAt = DateTime.Now,
+    Name = "John Smith", Email = "jan@example.com", CreatedAt = DateTime.Now, ModifiedBy = "admin",
     Profile = new CustomerProfile { Note = "regular customer" },   // embedded document
     Addresses = { address },                                     // [BsonRef] list
 };
 db.Customers().Insert(customer);
 var order = new Order
 {
-    Number = "2026-001", Status = OrderStatus.New, OrderedAt = DateTime.Now,
+    Number = "2026-001", Status = OrderStatus.New, OrderedAt = DateTime.Now, CreatedAt = DateTime.Now,
     Customer = customer, ShippingAddress = address,
     Items = { new OrderItem { Product = product, Quantity = 2, UnitPrice = product.Price } },   // embedded
 };
@@ -31,6 +31,7 @@ Check(raw["Items"].AsArray.Count == 1 && raw["Customer"]["$ref"] == "customers",
 var c = db.Customers().Include(x => x.Addresses).FindById(customer.Id);
 Check(c.Profile?.Note == "regular customer", "owned 1:1 Customer.Profile embedded");
 Check(c.Addresses.Single().City == "Brno", "M:N Customer.Addresses via [BsonRef]");
+Check(c is IAuditable { ModifiedBy: "admin" }, "mixin Auditable: Customer implements IAuditable, ModifiedBy stored");
 
 var o = db.Orders().Include(x => x.Customer).Include(x => x.ShippingAddress).Include("$.Items[*].Product").FindById(order.Id);
 Check(o.Customer.Name == "John Smith", "reference Order.Customer");

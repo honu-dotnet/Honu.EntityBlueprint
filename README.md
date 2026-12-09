@@ -46,6 +46,9 @@ same model produces the code or the diagram for that target.
 
 - **One model, several targets.** Maintain two persistence layers, or migrate between them,
   without rewriting the model.
+- **Shared properties without copy-paste.** A mixin such as `Auditable: { CreatedAt: datetime }`
+  is included by any entity with `includes: [Auditable]`. Each of them gets the properties and
+  implements the generated `IAuditable` interface, so common logic is written once.
 - **Relations the way you draw them.** `1--*`, `*--*`, `0..1`, and `owned` for composition, which
   maps to aggregation in XPO, cascade delete in EF Core and embedded documents in LiteDB.
 - **Deterministic.** The same model always produces the same code, so diffs stay reviewable. Let

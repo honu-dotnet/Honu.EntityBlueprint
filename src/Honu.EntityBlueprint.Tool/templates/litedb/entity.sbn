@@ -26,7 +26,7 @@ namespace {{ target.namespace }};
 /// Owned by {{ entity.owner.name }} – stored embedded in its document, has no collection of its own.
 /// </summary>
 {{~ end ~}}
-public partial class {{ entity.name }}
+public partial class {{ entity.name }}{{ if entity.mixins.size > 0 }} : {{ entity.mixins | array.map "interface_name" | array.join ", " }}{{ end }}
 {
 {{~ if !entity.is_owned ~}}
     [BsonId]

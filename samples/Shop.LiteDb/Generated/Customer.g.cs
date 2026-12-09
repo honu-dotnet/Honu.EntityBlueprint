@@ -9,7 +9,7 @@ using LiteDB;
 
 namespace Shop.Data.LiteDb;
 
-public partial class Customer
+public partial class Customer : IAuditable
 {
     [BsonId]
     public int Id { get; set; }
@@ -17,6 +17,8 @@ public partial class Customer
     public string? Email { get; set; }
     public bool IsVip { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime? ModifiedAt { get; set; }
+    public string? ModifiedBy { get; set; }
 
     /// <summary>
     /// Embedded (owned) document.

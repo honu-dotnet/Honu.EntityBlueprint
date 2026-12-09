@@ -9,7 +9,7 @@ using LiteDB;
 
 namespace Shop.Data.LiteDb;
 
-public partial class Order
+public partial class Order : IAuditable
 {
     [BsonId]
     public int Id { get; set; }
@@ -17,6 +17,9 @@ public partial class Order
     public OrderStatus Status { get; set; }
     public DateTime OrderedAt { get; set; }
     public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? ModifiedAt { get; set; }
+    public string? ModifiedBy { get; set; }
 
     [BsonRef("customers")]
     public Customer Customer { get; set; } = null!;

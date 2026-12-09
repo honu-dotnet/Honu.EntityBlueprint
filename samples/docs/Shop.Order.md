@@ -12,6 +12,8 @@ erDiagram
         string Email UK "max 200, null"
         bool IsVip
         datetime CreatedAt
+        datetime ModifiedAt "null"
+        string ModifiedBy "max 100, null"
     }
     Address {
         int Id PK
@@ -25,6 +27,9 @@ erDiagram
         OrderStatus Status
         datetime OrderedAt
         string Note "max 500, null"
+        datetime CreatedAt
+        datetime ModifiedAt "null"
+        string ModifiedBy "max 100, null"
     }
     OrderItem {
         int Id PK

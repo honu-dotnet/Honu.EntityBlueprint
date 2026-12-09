@@ -7,7 +7,7 @@ using DevExpress.Xpo;
 
 namespace Shop.Data.Xpo;
 
-public partial class Order : XPCustomObject
+public partial class Order : XPCustomObject, IAuditable
 {
     public Order(Session session) : base(session) { }
 
@@ -51,6 +51,29 @@ public partial class Order : XPCustomObject
     {
         get => fNote;
         set => SetPropertyValue(nameof(Note), ref fNote, value);
+    }
+
+    DateTime fCreatedAt;
+    [Nullable(false)]
+    public DateTime CreatedAt
+    {
+        get => fCreatedAt;
+        set => SetPropertyValue(nameof(CreatedAt), ref fCreatedAt, value);
+    }
+
+    DateTime? fModifiedAt;
+    public DateTime? ModifiedAt
+    {
+        get => fModifiedAt;
+        set => SetPropertyValue(nameof(ModifiedAt), ref fModifiedAt, value);
+    }
+
+    string fModifiedBy;
+    [Size(100)]
+    public string ModifiedBy
+    {
+        get => fModifiedBy;
+        set => SetPropertyValue(nameof(ModifiedBy), ref fModifiedBy, value);
     }
 
     Customer fCustomer;

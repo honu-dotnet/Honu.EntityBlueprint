@@ -12,13 +12,15 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Shop.Data.Ef;
 
-public partial class Customer
+public partial class Customer : IAuditable
 {
     public int Id { get; set; }
     public string Name { get; set; } = null!;
     public string? Email { get; set; }
     public bool IsVip { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime? ModifiedAt { get; set; }
+    public string? ModifiedBy { get; set; }
 
     public CustomerProfile? Profile { get; set; }
 
@@ -37,6 +39,8 @@ public partial class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         b.Property(x => x.Email).HasMaxLength(200).IsRequired(false);
         b.Property(x => x.IsVip).IsRequired(true);
         b.Property(x => x.CreatedAt).IsRequired(true);
+        b.Property(x => x.ModifiedAt).IsRequired(false);
+        b.Property(x => x.ModifiedBy).HasMaxLength(100).IsRequired(false);
         b.HasIndex(x => x.Name);
         b.HasIndex(x => x.Email).IsUnique();
         b.HasMany(x => x.Addresses).WithMany(x => x.Customers);

@@ -9,3 +9,5 @@ outputs:
     path: "{{ if target.options.database != '' }}{{ target.options.database }}{{ else }}{{ model.name }}LiteDb{{ end }}.g.cs"
   - template: enums.sbn
     path: "Enums.g.cs"
+  - template: mixins.sbn
+    path: "Mixins.g.cs"

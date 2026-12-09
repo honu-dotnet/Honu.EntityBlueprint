@@ -31,7 +31,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace {{ target.namespace }};
 
-public partial class {{ entity.name }}
+public partial class {{ entity.name }}{{ if entity.mixins.size > 0 }} : {{ entity.mixins | array.map "interface_name" | array.join ", " }}{{ end }}
 {
     public {{ model.id_clr_type }} Id { get; set; }
 {{~ for p in entity.properties ~}}

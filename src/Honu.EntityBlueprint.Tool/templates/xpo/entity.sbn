@@ -18,7 +18,7 @@ namespace {{ target.namespace }};
 {{~ if entity.hints.xpo.table ~}}
 [Persistent("{{ entity.hints.xpo.table }}")]
 {{~ end ~}}
-public partial class {{ entity.name }} : {{ target.options.baseClass }}
+public partial class {{ entity.name }} : {{ target.options.baseClass }}{{ for m in entity.mixins }}, {{ m.interface_name }}{{ end }}
 {
     public {{ entity.name }}(Session session) : base(session) { }
 
