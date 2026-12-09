@@ -18,6 +18,9 @@ public partial class ShopDbContext : DbContext
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Tag> Tags => Set<Tag>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<CardPayment> CardPayments => Set<CardPayment>();
+    public DbSet<BankTransfer> BankTransfers => Set<BankTransfer>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -28,6 +31,9 @@ public partial class ShopDbContext : DbContext
         modelBuilder.ApplyConfiguration(new OrderItemConfiguration());
         modelBuilder.ApplyConfiguration(new ProductConfiguration());
         modelBuilder.ApplyConfiguration(new TagConfiguration());
+        modelBuilder.ApplyConfiguration(new PaymentConfiguration());
+        modelBuilder.ApplyConfiguration(new CardPaymentConfiguration());
+        modelBuilder.ApplyConfiguration(new BankTransferConfiguration());
         OnModelCreatingPartial(modelBuilder);
     }
 

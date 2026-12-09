@@ -30,6 +30,8 @@ public partial class Order : IAuditable
 
     public int? ShippingAddressId { get; set; }
     public Address? ShippingAddress { get; set; }
+
+    public List<Payment> Payments { get; set; } = new();
 }
 
 public partial class OrderConfiguration : IEntityTypeConfiguration<Order>

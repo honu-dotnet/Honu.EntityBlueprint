@@ -43,6 +43,23 @@ Check(db.Orders().Find(x => x.Customer.Id == customer.Id).Count() == 1, "inverse
 Check(db.Customers().Find(x => x.Addresses.Select(r => r.Id).Contains(address.Id)).Count() == 1, "inverse Address.Customers via query");
 
 Check(Throws(() => db.Tags().Insert(new Tag { Name = "Sale" })), "unique index Tag.Name");
+
+// inheritance: all payments live in the "payments" collection of the base, with _type
+db.Payments().Insert(new Payment[]
+{
+    new CardPayment { Order = order, Amount = 1000m, PaidAt = DateTime.Now, CardLast4 = "4242", AuthCode = "A-1", BillingAddress = address },
+    new BankTransfer { Order = order, Amount = 500m, PaidAt = DateTime.Now, Iban = "CZ6508000000192000145399" },
+    new BankTransfer { Order = order, Amount = 480m, PaidAt = DateTime.Now, Iban = "CZ6508000000192000145399" },
+});
+var payments = db.Payments().Find(x => x.Order.Id == order.Id).ToList();   // inverse Order.Payments
+Check(payments.Count == 3 && payments.OfType<BankTransfer>().Count() == 2 && payments.Sum(p => p.Amount) == 1980m,
+      "inheritance: Order.Payments to the abstract base holds CardPayment and BankTransfers");
+Check(db.GetCollection("payments").FindAll().All(d => d["_type"].IsString), "inheritance: documents carry _type");
+Check(db.Payments().Include(x => ((CardPayment)x).BillingAddress).FindAll().OfType<CardPayment>().Single().BillingAddress?.City == "Brno",
+      "inheritance: relation from a derived entity");
+Check(db.BankTransfers().Count() == 2, "inheritance: typed accessor of a derived entity");
+Check(Throws(() => db.Payments().Insert(new CardPayment { Order = order, PaidAt = DateTime.Now, CardLast4 = "1111", AuthCode = "A-1" })),
+      "inheritance: unique index CardPayment.AuthCode (two BankTransfers without it are fine)");
 Console.WriteLine("LiteDB: all OK");
 
 static void Check(bool ok, string what)

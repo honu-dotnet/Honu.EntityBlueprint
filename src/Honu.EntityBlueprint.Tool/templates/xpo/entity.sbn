@@ -18,9 +18,15 @@ namespace {{ target.namespace }};
 {{~ if entity.hints.xpo.table ~}}
 [Persistent("{{ entity.hints.xpo.table }}")]
 {{~ end ~}}
-public partial class {{ entity.name }} : {{ target.options.baseClass }}{{ for m in entity.mixins }}, {{ m.interface_name }}{{ end }}
+{{~ if entity.is_derived ~}}
+/// <summary>
+/// Extends {{ entity.base.name }}; its own properties are stored in a table of its own, joined to the base by Id.
+/// </summary>
+{{~ end ~}}
+public {{ if entity.is_abstract }}abstract {{ end }}partial class {{ entity.name }} : {{ if entity.base }}{{ entity.base.name }}{{ else }}{{ target.options.baseClass }}{{ end }}{{ for m in entity.mixins }}, {{ m.interface_name }}{{ end }}
 {
-    public {{ entity.name }}(Session session) : base(session) { }
+    {{ if entity.is_abstract }}protected{{ else }}public{{ end }} {{ entity.name }}(Session session) : base(session) { }
+{{~ if !entity.is_derived ~}}
 
     {{ model.id_clr_type }} fId;
     [Key(AutoGenerate = true)]
@@ -29,6 +35,7 @@ public partial class {{ entity.name }} : {{ target.options.baseClass }}{{ for m 
         get => fId;
         set => SetPropertyValue(nameof(Id), ref fId, value);
     }
+{{~ end ~}}
 {{~ for p in entity.properties ~}}
 
     {{ ptype p }} f{{ p.name }};

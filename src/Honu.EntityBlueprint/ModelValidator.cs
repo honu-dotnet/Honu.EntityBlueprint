@@ -127,20 +127,45 @@ public sealed class ModelValidator
             CheckMembers(entity);
             foreach (var prop in entity.Properties.Where(p => p.Mixin == null))
                 CheckProperty(entity.Name, prop);
+            CheckInheritance(entity);
         }
+    }
+
+    void CheckInheritance(EntityDef entity)
+    {
+        // An owned entity is stored inside its owner (embedded in LiteDB, cascade-deleted in EF
+        // Core); a hierarchy needs a table or collection of its own.
+        if (entity.IsInHierarchy && entity.IsOwned)
+            Error(entity.Line, $"entity {entity.Name}: an owned entity cannot take part in inheritance ({(entity.IsDerived ? $"it extends {entity.Base!.Name}" : $"{entity.Derived[0].Name} extends it")})");
+
+        if (entity.IsAbstract && !entity.HasDerived)
+            Warning(entity.Line, $"entity {entity.Name} is abstract but no entity extends it – it can never be stored");
     }
 
     /// <summary>
     /// A member of the generated entity class, with the line of the model that declares it.
     /// </summary>
-    /// <param name="Checked">The name was already checked elsewhere (a mixin's property).</param>
-    readonly record struct Member(string Name, int Line, string Kind, bool Checked = false);
+    /// <param name="Checked">The name was already checked elsewhere (a mixin's or base entity's member).</param>
+    /// <param name="Inherited">Declared by a base entity.</param>
+    readonly record struct Member(string Name, int Line, string Kind, bool Checked = false, bool Inherited = false);
 
     const string GeneratedKey = "the generated key";
 
+    /// <summary>
+    /// The generated key, inherited members (from the root down), then the entity's own.
+    /// </summary>
     static IEnumerable<Member> MembersOf(EntityDef entity)
     {
-        yield return new Member("Id", entity.Line, GeneratedKey, Checked: true);
+        yield return new Member("Id", entity.Root.Line, GeneratedKey, Checked: true, Inherited: entity.IsDerived);
+        foreach (var ancestor in entity.Ancestors.Reverse())
+        foreach (var member in DeclaredMembers(ancestor))
+            yield return member with { Kind = $"{member.Kind} inherited from {ancestor.Name}", Checked = true, Inherited = true };
+        foreach (var member in DeclaredMembers(entity))
+            yield return member;
+    }
+
+    static IEnumerable<Member> DeclaredMembers(EntityDef entity)
+    {
         foreach (var prop in entity.Properties)
         {
             yield return prop.Mixin == null
@@ -163,15 +188,16 @@ public sealed class ModelValidator
         foreach (var dup in duplicates)
         {
             if (first.Kind == GeneratedKey && dup.Checked) continue; // a mixin's Id, reported with the mixin
+            if (first.Inherited && dup.Inherited) continue;          // reported with the base entity
 
-            // Report at the entity's own line rather than in a mixin that other entities share.
+            // Report at the entity's own line rather than in a mixin or base entity.
             var (here, other) = dup.Checked && !first.Checked ? (first, dup) : (dup, first);
             Error(here.Line, first.Kind == GeneratedKey
                 ? $"{entity.Name}.Id: the key 'Id' is generated automatically (see idType)"
                 : $"{entity.Name}.{here.Name}: {here.Kind} collides with {other.Kind} (line {other.Line})");
         }
 
-        foreach (var member in members.Where(m => m.Kind != GeneratedKey))
+        foreach (var member in members.Where(m => m.Kind != GeneratedKey && !m.Inherited))
         {
             if (!member.Checked)
                 CheckNotKeyword(member.Line, $"{entity.Name}: {member.Kind}", member.Name);
