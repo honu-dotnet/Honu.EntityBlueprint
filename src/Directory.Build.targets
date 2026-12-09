@@ -1,7 +1,8 @@
 <Project>
 	<!--
-		Shared build logic for the shipped projects (library and tool): package metadata and
-		versioning from git tags. The sample projects are not versioned or packed, so this
+		Shared build logic for the library and the tool: package metadata and versioning from
+		git tags. Both are packable; which packages a release contains is decided in
+		.github/workflows/build.yml. The sample projects are not versioned or packed, so this
 		lives under src/ only.
 	-->
 	<Import Project="$(MSBuildThisFileDirectory)..\targets\default.targets" />
