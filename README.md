@@ -1,5 +1,8 @@
 # Honu.EntityBlueprint
 
+[![NuGet](https://img.shields.io/nuget/vpre/Honu.EntityBlueprint.Tool.svg)](https://www.nuget.org/packages/Honu.EntityBlueprint.Tool/)
+[![Downloads](https://img.shields.io/nuget/dt/Honu.EntityBlueprint.Tool.svg)](https://www.nuget.org/packages/Honu.EntityBlueprint.Tool/)
+
 **Describe your domain model once. Generate XPO, Entity Framework Core and LiteDB code, and an ER
 diagram, from it.**
 
@@ -32,7 +35,7 @@ relations:
 ```
 
 ```powershell
-dotnet honu-ear shop.model.yaml -t ef -o Data/Generated
+honu-ear shop.model.yaml -t ef -o Data/Generated
 ```
 
 That gives you entities, foreign keys, `IEntityTypeConfiguration` classes with lengths, indexes
@@ -55,6 +58,20 @@ same model produces the code or the diagram for that target.
   before any code is written.
 
 ## Get started
+
+Install the tool from [nuget.org](https://www.nuget.org/packages/Honu.EntityBlueprint.Tool/) and
+run it on your model:
+
+```powershell
+dotnet tool install --global Honu.EntityBlueprint.Tool --prerelease
+honu-ear shop.model.yaml -t ef -o Data/Generated
+```
+
+To pin the version for a whole repository, install it as a local tool instead
+(`dotnet new tool-manifest`, then `dotnet tool install Honu.EntityBlueprint.Tool --prerelease`)
+and run it as `dotnet honu-ear`.
+
+### Building from source
 
 ```powershell
 dotnet pack src/Honu.EntityBlueprint.Tool -o nupkg
@@ -100,5 +117,4 @@ Full documentation lives in the [project wiki](https://github.com/honu-dotnet/Ho
 
 ## Status
 
-Prototype. Requires .NET 10. `DevExpress.Xpo` from nuget.org shows the DX1001 evaluation warning
-without a DevExpress license key.
+Preview. The model format may still change before 1.0. Requires .NET 10.
