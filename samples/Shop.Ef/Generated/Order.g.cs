@@ -12,13 +12,16 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Shop.Data.Ef;
 
-public partial class Order
+public partial class Order : IAuditable
 {
     public int Id { get; set; }
     public string Number { get; set; } = null!;
     public OrderStatus Status { get; set; }
     public DateTime OrderedAt { get; set; }
     public string? Note { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? ModifiedAt { get; set; }
+    public string? ModifiedBy { get; set; }
 
     public int CustomerId { get; set; }
     public Customer Customer { get; set; } = null!;
@@ -39,6 +42,9 @@ public partial class OrderConfiguration : IEntityTypeConfiguration<Order>
         b.Property(x => x.Status).IsRequired(true);
         b.Property(x => x.OrderedAt).IsRequired(true);
         b.Property(x => x.Note).HasMaxLength(500).IsRequired(false);
+        b.Property(x => x.CreatedAt).IsRequired(true);
+        b.Property(x => x.ModifiedAt).IsRequired(false);
+        b.Property(x => x.ModifiedBy).HasMaxLength(100).IsRequired(false);
         b.HasIndex(x => x.Number).IsUnique();
         b.HasOne(x => x.Customer)
             .WithMany(x => x.Orders)

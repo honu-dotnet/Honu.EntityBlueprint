@@ -22,6 +22,7 @@ public sealed class ModelValidator
         validator.CheckModelName();
         validator.CheckTypeNames();
         validator.CheckEnums();
+        validator.CheckMixins();
         validator.CheckEntities();
         validator.CheckRelations();
         if (knownTargets != null) validator.CheckTargetNames(knownTargets);
@@ -44,12 +45,15 @@ public sealed class ModelValidator
     }
 
     /// <summary>
-    /// Enums and entities become classes in one namespace, and files in one folder, so their names
-    /// must differ – also in case, as Windows file names are case-insensitive.
+    /// Enums, entities and the interfaces of mixins become types in one namespace, and files in one
+    /// folder, so their names must differ – also in case, as Windows file names are case-insensitive.
+    /// A mixin itself becomes no type, but sharing a name with one would only confuse.
     /// </summary>
     void CheckTypeNames()
     {
         var types = _model.Enums.Select(e => (e.Name, e.Line, Kind: "enum"))
+            .Concat(_model.Mixins.Select(m => (m.Name, m.Line, Kind: "mixin")))
+            .Concat(_model.Mixins.Select(m => (Name: m.InterfaceName, m.Line, Kind: $"the interface of mixin {m.Name}")))
             .Concat(_model.Entities.Select(e => (e.Name, e.Line, Kind: "entity")));
 
         foreach (var (first, duplicates) in Duplicates(types, t => t.Name, StringComparer.OrdinalIgnoreCase))
@@ -78,6 +82,33 @@ public sealed class ModelValidator
         }
     }
 
+    /// <summary>
+    /// Problems of a mixin's own properties are reported once, here, and not again for each entity
+    /// that includes the mixin.
+    /// </summary>
+    void CheckMixins()
+    {
+        foreach (var mixin in _model.Mixins)
+        {
+            CheckNotKeyword(mixin.Line, "mixin", mixin.Name);
+            if (BuiltInTypes.Contains(mixin.Name))
+                Error(mixin.Line, $"mixin '{mixin.Name}' has the name of a built-in type");
+            if (mixin.Properties.Count == 0)
+                Warning(mixin.Line, $"mixin {mixin.Name} has no properties");
+            if (!_model.Entities.Any(e => e.Mixins.Contains(mixin)))
+                Warning(mixin.Line, $"mixin {mixin.Name} is not included by any entity");
+
+            foreach (var prop in mixin.Properties)
+            {
+                if (prop.Name == "Id")
+                    Error(prop.Line, $"{mixin.Name}.Id: the key 'Id' is generated automatically (see idType)");
+                else
+                    CheckNotKeyword(prop.Line, $"mixin {mixin.Name}: property", prop.Name);
+                CheckProperty(mixin.Name, prop);
+            }
+        }
+    }
+
     void CheckEntities()
     {
         // The plural names the DbSet, the LiteDB collection and similar – one per entity.
@@ -94,23 +125,28 @@ public sealed class ModelValidator
                 CheckNotKeyword(entity.Line, $"entity {entity.Name}: plural", entity.Plural);
 
             CheckMembers(entity);
-            foreach (var prop in entity.Properties)
-                CheckProperty(entity, prop);
+            foreach (var prop in entity.Properties.Where(p => p.Mixin == null))
+                CheckProperty(entity.Name, prop);
         }
     }
 
     /// <summary>
     /// A member of the generated entity class, with the line of the model that declares it.
     /// </summary>
-    readonly record struct Member(string Name, int Line, string Kind);
+    /// <param name="Checked">The name was already checked elsewhere (a mixin's property).</param>
+    readonly record struct Member(string Name, int Line, string Kind, bool Checked = false);
 
     const string GeneratedKey = "the generated key";
 
     static IEnumerable<Member> MembersOf(EntityDef entity)
     {
-        yield return new Member("Id", entity.Line, GeneratedKey);
+        yield return new Member("Id", entity.Line, GeneratedKey, Checked: true);
         foreach (var prop in entity.Properties)
-            yield return new Member(prop.Name, prop.Line, "property");
+        {
+            yield return prop.Mixin == null
+                ? new Member(prop.Name, prop.Line, "property")
+                : new Member(prop.Name, prop.Line, $"property of mixin {prop.Mixin.Name}", Checked: true);
+        }
         foreach (var nav in entity.Navigations)
         {
             yield return new Member(nav.Name, nav.Relation.Line, "navigation");
@@ -126,22 +162,28 @@ public sealed class ModelValidator
         foreach (var (first, duplicates) in Duplicates(members, m => m.Name))
         foreach (var dup in duplicates)
         {
-            Error(dup.Line, first.Kind == GeneratedKey
+            if (first.Kind == GeneratedKey && dup.Checked) continue; // a mixin's Id, reported with the mixin
+
+            // Report at the entity's own line rather than in a mixin that other entities share.
+            var (here, other) = dup.Checked && !first.Checked ? (first, dup) : (dup, first);
+            Error(here.Line, first.Kind == GeneratedKey
                 ? $"{entity.Name}.Id: the key 'Id' is generated automatically (see idType)"
-                : $"{entity.Name}.{dup.Name}: {dup.Kind} collides with {first.Kind} (line {first.Line})");
+                : $"{entity.Name}.{here.Name}: {here.Kind} collides with {other.Kind} (line {other.Line})");
         }
 
         foreach (var member in members.Where(m => m.Kind != GeneratedKey))
         {
-            CheckNotKeyword(member.Line, $"{entity.Name}: {member.Kind}", member.Name);
+            if (!member.Checked)
+                CheckNotKeyword(member.Line, $"{entity.Name}: {member.Kind}", member.Name);
             if (member.Name == entity.Name) // C# error CS0542
                 Error(member.Line, $"{entity.Name}.{member.Name}: a member cannot have the name of its class");
         }
     }
 
-    void CheckProperty(EntityDef entity, PropertyDef prop)
+    /// <param name="owner">The entity or mixin that declares the property.</param>
+    void CheckProperty(string owner, PropertyDef prop)
     {
-        var where = $"{entity.Name}.{prop.Name}";
+        var where = $"{owner}.{prop.Name}";
 
         // The range SQL Server, PostgreSQL and .NET's decimal all support.
         if (prop.IsDecimal && prop.Precision is { } precision)

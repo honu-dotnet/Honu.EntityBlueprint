@@ -10,11 +10,14 @@ public sealed partial class ModelLoader
         @"^(?<type>[A-Za-z_]\w*)\s*(\(\s*(?<args>[^)]*)\))?\s*(?<nullable>\?)?(?<flags>(\s+\w+)*)\s*$");
 
     /// <summary>
-    /// <c>properties: { Name: string(100) index, Email: string(200)? unique }</c>
+    /// <c>properties: { Name: string(100) index, Email: string(200)? unique }</c> of an entity, or
+    /// the body of a mixin.
     /// </summary>
-    void LoadProperties(ModelDef model, EntityDef entity, YamlNode node)
+    /// <param name="owner">Name of the entity or mixin, for messages.</param>
+    /// <param name="what">What the mapping is called in messages, e.g. "Order.properties".</param>
+    void LoadProperties(ModelDef model, string owner, string what, List<PropertyDef> into, YamlNode node)
     {
-        if (node is not YamlMappingNode properties) { Error(node, $"{entity.Name}.properties must be a mapping"); return; }
+        if (node is not YamlMappingNode properties) { Error(node, $"{what} must be a mapping"); return; }
 
         foreach (var (nameNode, value) in properties.Children)
         {
@@ -22,17 +25,17 @@ public sealed partial class ModelLoader
             var spec = value switch
             {
                 YamlScalarNode shortForm => shortForm.Value ?? "",
-                YamlMappingNode longForm => ReadLongForm(model, entity, prop, longForm),
+                YamlMappingNode longForm => ReadLongForm(model, owner, prop, longForm),
                 _ => null,
             };
             if (spec == null)
             {
-                Error(value, $"{entity.Name}.{prop.Name}: expected 'type(args)? flags' or a mapping");
+                Error(value, $"{owner}.{prop.Name}: expected 'type(args)? flags' or a mapping");
                 continue;
             }
 
-            ParseSpec(entity, prop, spec, value);
-            entity.Properties.Add(prop);
+            ParseSpec(owner, prop, spec, value);
+            into.Add(prop);
         }
     }
 
@@ -46,7 +49,7 @@ public sealed partial class ModelLoader
     /// </code>
     /// </summary>
     /// <returns>The same property in short form, e.g. <c>decimal(18,2) unique</c>.</returns>
-    string ReadLongForm(ModelDef model, EntityDef entity, PropertyDef prop, YamlMappingNode map)
+    string ReadLongForm(ModelDef model, string owner, PropertyDef prop, YamlMappingNode map)
     {
         var type = "";
         var flags = new List<string>();
@@ -60,16 +63,16 @@ public sealed partial class ModelLoader
                 if (Scalar(value) == "true") flags.Add(key);
             }
             else if (value is YamlMappingNode)
-                AddHint(model, prop.Hints, keyNode, value, $"{entity.Name}.{prop.Name}");
+                AddHint(model, prop.Hints, keyNode, value, $"{owner}.{prop.Name}");
             else
-                Error(keyNode, $"{entity.Name}.{prop.Name}: unknown key '{key}'");
+                Error(keyNode, $"{owner}.{prop.Name}: unknown key '{key}'");
         }
         return string.Join(" ", [type, .. flags]);
     }
 
-    void ParseSpec(EntityDef entity, PropertyDef prop, string spec, YamlNode node)
+    void ParseSpec(string owner, PropertyDef prop, string spec, YamlNode node)
     {
-        var where = $"{entity.Name}.{prop.Name}";
+        var where = $"{owner}.{prop.Name}";
         var match = PropertySyntax.Match(spec.Trim());
         if (!match.Success)
         {

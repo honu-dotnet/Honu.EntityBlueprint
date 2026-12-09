@@ -34,7 +34,8 @@ if (!cli.IsComplete)
 var model = LoadModel(cli);
 if (model == null) return 1;
 Console.WriteLine($"model {model.Name}: {Count(model.Entities.Count, "entity", "entities")}, " +
-                  $"{Count(model.Relations.Count, "relation", "relations")}, {Count(model.Enums.Count, "enum", "enums")} – OK");
+                  $"{Count(model.Relations.Count, "relation", "relations")}, {Count(model.Enums.Count, "enum", "enums")}" +
+                  (model.Mixins.Count > 0 ? $", {Count(model.Mixins.Count, "mixin", "mixins")}" : "") + " – OK");
 if (cli.CheckOnly) return 0;
 
 if (cli.Focus != null && !ModelFocus.Apply(model, cli.Focus, cli.Depth))

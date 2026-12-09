@@ -16,13 +16,13 @@ using (var db = new ShopDbContext(options))
     var address = new Address { Street = "Main Street 1", City = "Brno" };
     var customer = new Customer
     {
-        Name = "John Smith", Email = "jan@example.com", CreatedAt = DateTime.Now,
+        Name = "John Smith", Email = "jan@example.com", CreatedAt = DateTime.Now, ModifiedBy = "admin",
         Profile = new CustomerProfile { Note = "regular customer" },
         Addresses = { address },
     };
     var order = new Order
     {
-        Number = "2026-001", Status = OrderStatus.New, OrderedAt = DateTime.Now,
+        Number = "2026-001", Status = OrderStatus.New, OrderedAt = DateTime.Now, CreatedAt = DateTime.Now,
         Customer = customer, ShippingAddress = address,
         Items = { new OrderItem { Product = product, Quantity = 2, UnitPrice = product.Price } },
     };
@@ -35,6 +35,7 @@ using (var db = new ShopDbContext(options))
     var c = db.Customers.Include(x => x.Profile).Include(x => x.Orders).Include(x => x.Addresses).ThenInclude(a => a.Customers).Single();
     Check(c.Profile?.Customer == c, "1:1 Customer.Profile <-> CustomerProfile.Customer");
     Check(c.Orders.Count == 1, "1:N Customer.Orders");
+    Check(c is IAuditable { ModifiedBy: "admin" }, "mixin Auditable: Customer implements IAuditable, ModifiedBy stored");
     Check(c.Addresses.Single().Customers.Contains(c), "M:N Customer.Addresses <-> Address.Customers");
 
     var order = db.Orders.Include(o => o.Items).ThenInclude(i => i.Product).ThenInclude(p => p.Tags).Include(o => o.ShippingAddress).Single();

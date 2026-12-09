@@ -10,8 +10,8 @@ namespace Honu.EntityBlueprint;
 /// <remarks>
 /// Loading runs in three passes:
 /// <list type="number">
-/// <item>read the sections: model settings, enums, entities with their properties;</item>
-/// <item>resolve property types and relations, which may refer to anything declared in the file;</item>
+/// <item>read the sections: model settings, enums, mixins, entities with their properties;</item>
+/// <item>resolve property types, included mixins and relations, which may refer to anything declared in the file;</item>
 /// <item>run <see cref="ModelValidator"/> on the result.</item>
 /// </list>
 /// Problems are collected in <see cref="Diagnostics"/> instead of being thrown, so a single run
@@ -20,6 +20,10 @@ namespace Honu.EntityBlueprint;
 public sealed partial class ModelLoader
 {
     readonly List<ModelDiagnostic> _diagnostics = [];
+    /// <summary>
+    /// The <c>includes:</c> of each entity, resolved once all mixins are read.
+    /// </summary>
+    readonly Dictionary<EntityDef, YamlNode> _includes = [];
 
     public IReadOnlyList<ModelDiagnostic> Diagnostics => _diagnostics;
     public IEnumerable<ModelDiagnostic> Errors => _diagnostics.Where(d => d.IsError);
@@ -35,6 +39,7 @@ public sealed partial class ModelLoader
         var model = new ModelDef { SourceFile = Path.GetFileName(path) };
         var relationEntries = LoadSections(model, root);
         ResolvePropertyTypes(model);
+        ResolveIncludes(model);
         foreach (var entry in relationEntries)
             LoadRelation(model, entry);
 
@@ -88,6 +93,9 @@ public sealed partial class ModelLoader
                 case "enums":
                     LoadEnums(model, value);
                     break;
+                case "mixins":
+                    LoadMixins(model, value);
+                    break;
                 case "entities":
                     LoadEntities(model, value);
                     break;
@@ -137,6 +145,28 @@ public sealed partial class ModelLoader
         }
     }
 
+    /// <summary>
+    /// <code>
+    /// mixins:
+    ///   Auditable:
+    ///     CreatedAt:  datetime
+    ///     ModifiedAt: datetime?
+    /// </code>
+    /// The body of a mixin is a properties mapping, in the same notation as an entity's.
+    /// </summary>
+    void LoadMixins(ModelDef model, YamlNode node)
+    {
+        if (node is not YamlMappingNode mixins) { Error(node, "mixins must be a mapping"); return; }
+
+        foreach (var (nameNode, body) in mixins.Children)
+        {
+            var mixin = new MixinDef { Name = Identifier(nameNode), Line = nameNode.Line() };
+            model.Mixins.Add(mixin);
+            if (body is YamlScalarNode { Value: null or "" }) continue; // reported by the validator
+            LoadProperties(model, mixin.Name, $"mixin {mixin.Name}", mixin.Properties, body);
+        }
+    }
+
     void LoadEntities(ModelDef model, YamlNode node)
     {
         if (node is not YamlMappingNode entities) { Error(node, "entities must be a mapping"); return; }
@@ -154,6 +184,7 @@ public sealed partial class ModelLoader
     /// <code>
     /// Product:
     ///   plural: Products              # optional
+    ///   includes: [Auditable]         # optional, mixins
     ///   properties: { ... }
     ///   ef: { table: CatalogProducts } # hints for one target
     /// </code>
@@ -167,13 +198,60 @@ public sealed partial class ModelLoader
         {
             var key = keyNode.Key();
             if (key == "properties")
-                LoadProperties(model, entity, value);
+                LoadProperties(model, entity.Name, $"{entity.Name}.properties", entity.Properties, value);
             else if (key == "plural")
                 entity.Plural = Scalar(value);
+            else if (key == "includes")
+                _includes[entity] = value;
             else if (value is YamlMappingNode)
                 AddHint(model, entity.Hints, keyNode, value, $"entity {entity.Name}");
             else
-                Error(keyNode, $"entity {entity.Name}: unknown key '{key}' (expected properties, plural or a target hint mapping like 'ef: {{...}}')");
+                Error(keyNode, $"entity {entity.Name}: unknown key '{key}' (expected properties, plural, includes or a target hint mapping like 'ef: {{...}}')");
+        }
+    }
+
+    /// <summary>
+    /// <c>includes: [Auditable, SoftDelete]</c> or <c>includes: Auditable</c>: appends copies of the
+    /// mixins' properties to the entity, after its own. Types are already resolved, so the copies
+    /// carry them.
+    /// </summary>
+    void ResolveIncludes(ModelDef model)
+    {
+        foreach (var (entity, node) in _includes)
+        {
+            List<YamlNode>? names = node switch
+            {
+                YamlScalarNode { Value: null or "" } => [],
+                YamlScalarNode one => [one],
+                YamlSequenceNode many => many.Children.ToList(),
+                _ => null,
+            };
+            if (names == null)
+            {
+                Error(node, $"entity {entity.Name}: includes must be a mixin name or a list, e.g. [Auditable]");
+                continue;
+            }
+
+            foreach (var nameNode in names)
+            {
+                var name = Scalar(nameNode);
+                if (name == "") continue;
+                var mixin = model.Mixins.FirstOrDefault(m => m.Name == name);
+                if (mixin == null)
+                {
+                    var known = model.Mixins.Count == 0
+                        ? "the model declares no mixins"
+                        : "known: " + string.Join(", ", model.Mixins.Select(m => m.Name));
+                    Error(nameNode, $"entity {entity.Name}: unknown mixin '{name}' ({known})");
+                }
+                else if (entity.Mixins.Contains(mixin))
+                    Error(nameNode, $"entity {entity.Name}: mixin {name} is included twice");
+                else
+                {
+                    entity.Mixins.Add(mixin);
+                    entity.Properties.AddRange(mixin.Properties.Select(p => p.CopyFrom(mixin)));
+                }
+            }
         }
     }
 
@@ -183,10 +261,13 @@ public sealed partial class ModelLoader
     /// </summary>
     void ResolvePropertyTypes(ModelDef model)
     {
-        foreach (var entity in model.Entities)
-        foreach (var prop in entity.Properties.Where(p => p.Type != "")) // "" = spec not parsed, already reported
+        var owners = model.Mixins.Select(m => (m.Name, m.Properties))
+            .Concat(model.Entities.Select(e => (e.Name, e.Properties)));
+
+        foreach (var (owner, properties) in owners)
+        foreach (var prop in properties.Where(p => p.Type != "")) // "" = spec not parsed, already reported
         {
-            var where = $"{entity.Name}.{prop.Name}";
+            var where = $"{owner}.{prop.Name}";
             if (model.Enums.Any(e => e.Name == prop.Type))
                 prop.IsEnum = true;
             else if (model.FindEntity(prop.Type) != null)

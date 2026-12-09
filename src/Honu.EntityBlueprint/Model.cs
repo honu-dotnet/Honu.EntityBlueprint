@@ -15,6 +15,7 @@ public sealed class ModelDef
     public int Line { get; set; } = 1;
     public int NamespaceLine { get; set; } = 1;
     public List<EnumDef> Enums { get; } = new();
+    public List<MixinDef> Mixins { get; } = new();
     public List<EntityDef> Entities { get; } = new();
     public List<RelationDef> Relations { get; } = new();
     public ScriptObject Targets { get; set; } = new();
@@ -50,13 +51,36 @@ public sealed class EnumDef
     public List<string> Values { get; } = new();
 }
 
+/// <summary>
+/// A named set of properties that entities include, e.g. <c>Auditable: { CreatedAt: datetime }</c>.
+/// It has no table of its own: its properties are copied into every entity that includes it, and
+/// targets generate an interface (<see cref="InterfaceName"/>) that those entities implement.
+/// </summary>
+public sealed class MixinDef
+{
+    public string Name { get; set; } = "";
+    public int Line { get; set; }
+    public List<PropertyDef> Properties { get; } = new();
+
+    public string InterfaceName => "I" + Name;
+
+    public override string ToString() => Name;
+}
+
 public sealed class EntityDef
 {
     public string Name { get; set; } = "";
     public string Plural { get; set; } = "";
     public int Line { get; set; }
+    /// <summary>
+    /// All properties: the entity's own, then those of its mixins in the order they are included.
+    /// </summary>
     public List<PropertyDef> Properties { get; } = new();
     public List<NavDef> Navigations { get; } = new();
+    /// <summary>
+    /// Mixins the entity includes; its class implements their interfaces.
+    /// </summary>
+    public List<MixinDef> Mixins { get; } = new();
     public ScriptObject Hints { get; set; } = new();
 
     /// <summary>
@@ -95,6 +119,10 @@ public sealed class PropertyDef
     public bool Unique { get; set; }
     public bool Index { get; set; }
     public ScriptObject Hints { get; set; } = new();
+    /// <summary>
+    /// The mixin this property comes from; null for a property the entity declares itself.
+    /// </summary>
+    public MixinDef? Mixin { get; set; }
 
     public bool IsString => Type == "string";
     public bool IsDecimal => Type == "decimal";
@@ -117,6 +145,16 @@ public sealed class PropertyDef
     };
 
     public bool IsReferenceType => Type is "string" or "bytes";
+
+    /// <summary>
+    /// A copy of this mixin property for an entity that includes the mixin.
+    /// </summary>
+    public PropertyDef CopyFrom(MixinDef mixin)
+    {
+        var copy = (PropertyDef)MemberwiseClone();
+        copy.Mixin = mixin;
+        return copy;
+    }
 }
 
 public enum RelationKind { OneToOne, OneToMany, ManyToMany }
