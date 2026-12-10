@@ -16,12 +16,18 @@ model: Shop
 enums:
   OrderStatus: [New, Paid, Shipped]
 
+mixins:
+  Auditable:
+    CreatedAt: datetime
+
 entities:
   Customer:
+    includes: [Auditable]
     properties:
       Name:  string(100) index
       Email: string(200)? unique
   Order:
+    includes: [Auditable]
     properties:
       Number: string(20) unique
       Status: OrderStatus
@@ -29,10 +35,23 @@ entities:
     properties:
       Quantity:  int
       UnitPrice: decimal(18,2)
+  Payment:
+    abstract: true
+    properties:
+      Amount: decimal(18,2)
+  CardPayment:
+    extends: Payment
+    properties:
+      CardLast4: string(4)
+  BankTransfer:
+    extends: Payment
+    properties:
+      Iban: string(34)
 
 relations:
   - Customer.Orders 1--* Order.Customer
   - Order.Items     1--* OrderItem.Order  owned
+  - Order.Payments  1--* Payment.Order
 ```
 
 ```powershell
@@ -42,6 +61,45 @@ honu-blueprint shop.blueprint.yaml -t ef -o Data/Generated
 That gives you entities, foreign keys, `IEntityTypeConfiguration` classes with lengths, indexes
 and delete behaviour, and a `DbContext`. Switch `-t ef` to `xpo`, `litedb` or `mermaid` and the
 same blueprint produces the code or the diagram for that target.
+
+With `-t mermaid` the blueprint above becomes this ER diagram (solid line = owned, dashed =
+association, "is a" = inheritance):
+
+```mermaid
+erDiagram
+    Customer {
+        int Id PK
+        string Name "max 100, index"
+        string Email UK "max 200, null"
+        datetime CreatedAt
+    }
+    Order {
+        int Id PK
+        string Number UK "max 20"
+        OrderStatus Status
+        datetime CreatedAt
+    }
+    OrderItem {
+        int Id PK
+        int Quantity
+        decimal UnitPrice "18,2"
+    }
+    Payment {
+        int Id PK
+        decimal Amount "18,2"
+    }
+    CardPayment {
+        string CardLast4 "max 4"
+    }
+    BankTransfer {
+        string Iban "max 34"
+    }
+    Customer ||..o{ Order : "Orders / Customer"
+    Order ||--o{ OrderItem : "Items / Order (owns)"
+    Order ||..o{ Payment : "Payments / Order"
+    CardPayment |o..|| Payment : "is a"
+    BankTransfer |o..|| Payment : "is a"
+```
 
 ## Names
 
@@ -102,26 +160,6 @@ and moves it to the freshly packed version after that.
 
 The generated code is verified by smoke tests in `samples/` that run it against SQLite (XPO, EF
 Core) and LiteDB.
-
-## Versioning
-
-Versions come from git tags, see `targets/version.targets`. The tag decides what a release is:
-
-| Tag / state on `main`               | Version                | Release |
-|-------------------------------------|------------------------|---------|
-| tag `v0.1.0-preview.1`              | `0.1.0-preview.1`      | preview |
-| N commits after `v0.1.0-preview.1`  | `0.1.0-preview.1.N`    | snapshot |
-| tag `v0.1.0`                        | `0.1.0`                | stable  |
-| N commits after `v0.1.0`            | `0.1.1-dev.N`          | snapshot |
-
-- A tag without a label (`v1.0.0`) is a stable release. A tag with a label
-  (`v1.0.0-preview.1`, `v1.0.0-rc.1`) is a prerelease of that version.
-- A new line (0.2, 1.0) starts with its first preview tag, e.g. `v1.0.0-preview.1`. Until then,
-  builds after a stable release target the next patch.
-- To promote a preview to stable, tag the same commit with `v1.0.0`; the tag build reads the
-  version from the tag that triggered it.
-- Other branches get `<major>.<minor>.<patch>.<1000 + commits>-<branch>.<commit>`, which never
-  collides with an official build.
 
 ## Documentation
 
