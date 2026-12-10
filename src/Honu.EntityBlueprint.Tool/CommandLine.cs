@@ -14,7 +14,7 @@ sealed class CommandLine
           honu-blueprint --list                               list available targets
 
         options:
-          -t, --target <target>  xpo | ef | litedb | mermaid | path to a template folder
+          -t, --target <target>  xpo | ef | litedb | dto | mermaid | path to a template folder
           -o, --out <folder>     output folder; with several targets, one subfolder per target
           --templates <folder>   folder containing the targets (default: templates next to the tool)
           --focus <Entity>       keep only the part of the model around this entity (for diagrams)

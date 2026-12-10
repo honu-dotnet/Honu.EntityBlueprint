@@ -29,6 +29,6 @@ If breaking, say what users have to change in their models or templates:
 - [ ] `samples/generate.ps1` was run and the regenerated code is committed - CI fails when
       `samples/` does not match what the templates produce
 - [ ] The smoke tests in `samples/` pass (`dotnet run --project samples/Shop.Ef`, `Shop.Xpo`,
-      `Shop.LiteDb`), and the sample model shows the change where it is visible in the output
+      `Shop.LiteDb`, `Shop.Dto`), and the sample model shows the change where it is visible in the output
 - [ ] New validation rules come with a clear message and the line number of the problem
 - [ ] README and wiki updated if the notation, a target or the CLI changed

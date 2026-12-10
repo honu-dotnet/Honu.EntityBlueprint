@@ -1,4 +1,4 @@
-# Blueprint – target-neutral domain model (source of truth for XPO, EF Core, LiteDB, diagrams)
+# Blueprint – target-neutral domain model (source of truth for XPO, EF Core, LiteDB, DTOs, diagrams)
 model: Shop
 namespace: Shop.Domain
 idType: int                     # int | long | guid – the "Id" key is generated automatically
@@ -8,6 +8,7 @@ targets:
   xpo:    { namespace: Shop.Data.Xpo }
   ef:     { namespace: Shop.Data.Ef, context: ShopDbContext }
   litedb: { namespace: Shop.Data.LiteDb }
+  dto:    { namespace: Shop.Client.Dto }
 
 enums:
   OrderStatus: [New, Paid, Shipped, Cancelled]

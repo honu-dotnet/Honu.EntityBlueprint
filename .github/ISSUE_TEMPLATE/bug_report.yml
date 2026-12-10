@@ -27,6 +27,7 @@ body:
         - ef (Entity Framework Core)
         - xpo (DevExpress XPO)
         - litedb (LiteDB)
+        - dto (DTOs with INotifyPropertyChanged)
         - mermaid (diagram)
         - My own template folder
         - None - loading or validating the model
