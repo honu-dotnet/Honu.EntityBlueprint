@@ -5,9 +5,9 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <PackageId>Honu.EntityBlueprint.Tool</PackageId>
-    <Description>honu-ear: generates XPO, Entity Framework Core and LiteDB code and Mermaid ER diagrams from one domain model in EAR notation.</Description>
+    <Description>honu-blueprint: generates XPO, Entity Framework Core and LiteDB code and Mermaid ER diagrams from one domain model, a blueprint written in YAML.</Description>
     <PackAsTool>true</PackAsTool>
-    <ToolCommandName>honu-ear</ToolCommandName>
+    <ToolCommandName>honu-blueprint</ToolCommandName>
   </PropertyGroup>
 
   <ItemGroup>

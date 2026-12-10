@@ -5,7 +5,7 @@ using YamlDotNet.RepresentationModel;
 namespace Honu.EntityBlueprint;
 
 /// <summary>
-/// Reads a <c>*.model.yaml</c> file into a resolved <see cref="ModelDef"/>.
+/// Reads a <c>*.blueprint.yaml</c> file into a resolved <see cref="ModelDef"/>.
 /// </summary>
 /// <remarks>
 /// Loading runs in three passes:

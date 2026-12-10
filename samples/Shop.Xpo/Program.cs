@@ -2,7 +2,7 @@ using DevExpress.Xpo;
 using DevExpress.Xpo.DB;
 using Shop.Data.Xpo;
 
-var dbFile = Path.Combine(Path.GetTempPath(), "honu-ear-shop-xpo.db");
+var dbFile = Path.Combine(Path.GetTempPath(), "honu-blueprint-shop-xpo.db");
 File.Delete(dbFile);
 XpoDefault.DataLayer = XpoDefault.GetDataLayer(SQLiteConnectionProvider.GetConnectionString(dbFile), AutoCreateOption.DatabaseAndSchema);
 XpoDefault.Session = null;

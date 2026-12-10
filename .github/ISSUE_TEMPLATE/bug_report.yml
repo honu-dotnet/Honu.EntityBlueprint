@@ -5,14 +5,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        Before filing: run `honu-ear <model.yaml> --check`. Errors and warnings come with line
+        Before filing: run `honu-blueprint <blueprint.yaml> --check`. Errors and warnings come with line
         numbers, and many of them say what to change. If the message itself is wrong or
         unclear, that is a bug too - file it.
 
   - type: input
     id: version
     attributes:
-      label: honu-ear version
+      label: honu-blueprint version
       description: The package version, or the commit SHA if you build from source.
       placeholder: 0.1.0-preview.3
     validations:
@@ -66,4 +66,4 @@ body:
       options:
         - label: I looked for an existing issue describing this.
           required: true
-        - label: I ran `honu-ear <model.yaml> --check` on the model above.
+        - label: I ran `honu-blueprint <blueprint.yaml> --check` on the model above.
