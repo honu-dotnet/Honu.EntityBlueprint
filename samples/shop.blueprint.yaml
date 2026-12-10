@@ -1,4 +1,4 @@
-# EAR notation – target-neutral domain model (source of truth for XPO, EF Core, LiteDB, diagrams)
+# Blueprint – target-neutral domain model (source of truth for XPO, EF Core, LiteDB, diagrams)
 model: Shop
 namespace: Shop.Domain
 idType: int                     # int | long | guid – the "Id" key is generated automatically

@@ -2,7 +2,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Shop.Data.Ef;
 
-var dbFile = Path.Combine(Path.GetTempPath(), "honu-ear-shop-ef.db");
+var dbFile = Path.Combine(Path.GetTempPath(), "honu-blueprint-shop-ef.db");
 File.Delete(dbFile);
 var options = new DbContextOptionsBuilder<ShopDbContext>().UseSqlite($"Data Source={dbFile}").Options;
 

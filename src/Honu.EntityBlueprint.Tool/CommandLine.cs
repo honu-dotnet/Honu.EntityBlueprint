@@ -1,17 +1,17 @@
 namespace Honu.EntityBlueprint.Tool;
 
 /// <summary>
-/// The parsed arguments of <c>honu-ear</c>.
+/// The parsed arguments of <c>honu-blueprint</c>.
 /// </summary>
 sealed class CommandLine
 {
     public const string Usage = """
-        honu-ear – code generator for domain models in EAR notation
+        honu-blueprint – code generator for domain models (blueprints) in YAML
 
         usage:
-          honu-ear <model.yaml> -t <target> [-t <target> ...] -o <output folder> [options]
-          honu-ear <model.yaml> --check                 validate the model only
-          honu-ear --list                               list available targets
+          honu-blueprint <blueprint.yaml> -t <target> [-t <target> ...] -o <output folder> [options]
+          honu-blueprint <blueprint.yaml> --check             validate the blueprint only
+          honu-blueprint --list                               list available targets
 
         options:
           -t, --target <target>  xpo | ef | litedb | mermaid | path to a template folder

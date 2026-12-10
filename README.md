@@ -6,11 +6,12 @@
 **Describe your domain model once. Generate XPO, Entity Framework Core and LiteDB code, and an ER
 diagram, from it.**
 
-You write entities and relations in a compact YAML notation. `honu-ear` turns that into `partial`
-classes for the persistence layer you use. Your own code lives in the other half of each class
-and is never overwritten.
+You write entities and relations in a **blueprint**, a compact YAML file. The `honu-blueprint`
+command turns it into `partial` classes for the persistence layer you use. Your own code lives in
+the other half of each class and is never overwritten.
 
 ```yaml
+# shop.blueprint.yaml
 model: Shop
 enums:
   OrderStatus: [New, Paid, Shipped]
@@ -35,12 +36,21 @@ relations:
 ```
 
 ```powershell
-honu-ear shop.model.yaml -t ef -o Data/Generated
+honu-blueprint shop.blueprint.yaml -t ef -o Data/Generated
 ```
 
 That gives you entities, foreign keys, `IEntityTypeConfiguration` classes with lengths, indexes
 and delete behaviour, and a `DbContext`. Switch `-t ef` to `xpo`, `litedb` or `mermaid` and the
-same model produces the code or the diagram for that target.
+same blueprint produces the code or the diagram for that target.
+
+## Names
+
+| Name | What it is |
+|---|---|
+| **Honu.EntityBlueprint** | The project, and the library that loads and validates blueprints. |
+| **Honu.EntityBlueprint.Tool** | The NuGet package you install. |
+| **`honu-blueprint`** | The command that package installs. |
+| **blueprint** | Your domain model: one YAML file, by convention `*.blueprint.yaml`. |
 
 ## Why
 
@@ -63,23 +73,23 @@ same model produces the code or the diagram for that target.
 ## Get started
 
 Install the tool from [nuget.org](https://www.nuget.org/packages/Honu.EntityBlueprint.Tool/) and
-run it on your model:
+run it on your blueprint:
 
 ```powershell
 dotnet tool install --global Honu.EntityBlueprint.Tool --prerelease
-honu-ear shop.model.yaml -t ef -o Data/Generated
+honu-blueprint shop.blueprint.yaml -t ef -o Data/Generated
 ```
 
 To pin the version for a whole repository, install it as a local tool instead
 (`dotnet new tool-manifest`, then `dotnet tool install Honu.EntityBlueprint.Tool --prerelease`)
-and run it as `dotnet honu-ear`.
+and run it as `dotnet honu-blueprint`.
 
 ### Building from source
 
 ```powershell
 dotnet pack src/Honu.EntityBlueprint.Tool -o nupkg
 dotnet tool update --local Honu.EntityBlueprint.Tool --add-source ./nupkg --prerelease
-dotnet honu-ear samples/shop.model.yaml -t ef -o out
+dotnet honu-blueprint samples/shop.blueprint.yaml -t ef -o out
 ```
 
 `dotnet tool update` installs the tool into the repository's `dotnet-tools.json` the first time
@@ -113,11 +123,16 @@ Versions come from git tags, see `targets/version.targets`. The tag decides what
 Full documentation lives in the [project wiki](https://github.com/honu-dotnet/Honu.EntityBlueprint/wiki):
 
 - [Getting started](https://github.com/honu-dotnet/Honu.EntityBlueprint/wiki/Getting-Started)
-- [Model format](https://github.com/honu-dotnet/Honu.EntityBlueprint/wiki/Model-Format)
+- [Blueprint format](https://github.com/honu-dotnet/Honu.EntityBlueprint/wiki/Blueprint-Format)
 - [Targets](https://github.com/honu-dotnet/Honu.EntityBlueprint/wiki/Targets)
 - [Writing templates](https://github.com/honu-dotnet/Honu.EntityBlueprint/wiki/Writing-Templates)
 - [CLI reference](https://github.com/honu-dotnet/Honu.EntityBlueprint/wiki/CLI-Reference)
 
 ## Status
 
-Preview. The model format may still change before 1.0. Requires .NET 10.
+Preview. The blueprint format may still change before 1.0. Requires .NET 10.
+
+Versions up to `0.1.0` installed the command as `honu-ear`. Only the name changed: update it in
+your scripts, and in a repository with a local tool run
+`dotnet tool update Honu.EntityBlueprint.Tool --prerelease`. Existing `*.model.yaml` files work as
+they are; renaming them to `*.blueprint.yaml` is optional.

@@ -16,7 +16,7 @@ body:
     attributes:
       label: The problem
       description: |
-        What are you trying to model or generate, and where does honu-ear get in the way?
+        What are you trying to model or generate, and where does honu-blueprint get in the way?
         Describe the situation rather than the syntax you have in mind - the shape of the
         solution comes after.
     validations:

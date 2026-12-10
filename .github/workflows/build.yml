@@ -22,7 +22,7 @@ env:
   DOTNET_NOLOGO: '1'
 
 jobs:
-  # Builds and packs what ships - the honu-ear tool, see Pack below - and checks it against the
+  # Builds and packs what ships - the honu-blueprint tool, see Pack below - and checks it against the
   # samples: the sample model must validate, the committed generated code must be exactly what
   # the current templates produce, and that code must work against real databases.
   build:
@@ -107,7 +107,7 @@ jobs:
       - name: Validate the sample model
         run: >
           dotnet src/Honu.EntityBlueprint.Tool/bin/${{ env.CONFIGURATION }}/net10.0/Honu.EntityBlueprint.Tool.dll
-          samples/shop.model.yaml --check
+          samples/shop.blueprint.yaml --check
 
       # The generated code in samples/ is committed so that changes to the templates show up in
       # review as changes to real code. This fails when a template changed but the samples were
@@ -139,7 +139,7 @@ jobs:
       # What gets released. ci.yml and publish.yml push and attach every package packed here,
       # so this list is the only place that decides it.
       #
-      # Today that is the honu-ear tool alone: a single package with no dependencies - the
+      # Today that is the honu-blueprint tool alone: a single package with no dependencies - the
       # library, Scriban and YamlDotNet ship inside it. The library is packable as well
       # (src/Honu.EntityBlueprint has a PackageId); to publish it for use from code, add
       # Honu.EntityBlueprint to the list. Its package would then depend on Scriban and

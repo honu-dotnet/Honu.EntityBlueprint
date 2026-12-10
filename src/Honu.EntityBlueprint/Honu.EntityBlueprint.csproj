@@ -4,7 +4,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <PackageId>Honu.EntityBlueprint</PackageId>
-    <Description>Loads and validates domain models written in EAR notation (YAML) into an object model for code generation templates.</Description>
+    <Description>Loads and validates blueprints - domain models written in YAML - into an object model for code generation templates.</Description>
   </PropertyGroup>
 
   <ItemGroup>

@@ -1,4 +1,4 @@
-# Regenerates the code of all sample projects and the diagrams from shop.model.yaml.
+# Regenerates the code of all sample projects and the diagrams from shop.blueprint.yaml.
 #
 #   ./samples/generate.ps1                              builds the tool (Debug) and generates
 #   ./samples/generate.ps1 -Configuration Release -NoBuild
@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $project = [IO.Path]::Combine($PSScriptRoot, '..', 'src', 'Honu.EntityBlueprint.Tool')
-$model   = Join-Path $PSScriptRoot 'shop.model.yaml'
+$model   = Join-Path $PSScriptRoot 'shop.blueprint.yaml'
 $tool    = [IO.Path]::Combine($project, 'bin', $Configuration, 'net10.0', 'Honu.EntityBlueprint.Tool.dll')
 
 if (-not $NoBuild) {
@@ -20,7 +20,7 @@ if (-not $NoBuild) {
 
 function Invoke-Generator {
     dotnet $tool $model @args
-    if ($LASTEXITCODE -ne 0) { throw "honu-ear $args failed" }
+    if ($LASTEXITCODE -ne 0) { throw "honu-blueprint $args failed" }
 }
 
 Invoke-Generator -t xpo     -o ([IO.Path]::Combine($PSScriptRoot, 'Shop.Xpo', 'Generated'))

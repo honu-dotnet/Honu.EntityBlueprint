@@ -5,7 +5,7 @@
     "honu.entityblueprint.tool": {
       "version": "0.1.0-preview.0",
       "commands": [
-        "honu-ear"
+        "honu-blueprint"
       ],
       "rollForward": false
     }
