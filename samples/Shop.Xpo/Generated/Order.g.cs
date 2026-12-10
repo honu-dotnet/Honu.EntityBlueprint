@@ -99,4 +99,10 @@ public partial class Order : XPCustomObject, IAuditable
         get => fShippingAddress;
         set => SetPropertyValue(nameof(ShippingAddress), ref fShippingAddress, value);
     }
+
+    /// <summary>
+    /// 1:N, inverse Payment.Order
+    /// </summary>
+    [Association("Order-Payments")]
+    public XPCollection<Payment> Payments => GetCollection<Payment>(nameof(Payments));
 }

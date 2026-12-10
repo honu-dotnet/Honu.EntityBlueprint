@@ -31,4 +31,7 @@ public partial class Order : IAuditable
 
     [BsonRef("addresses")]
     public Address? ShippingAddress { get; set; }
+
+    // Payments: not stored – the reference lives in Payment.Order;
+    //   query: db.Payments().Find(x => x.Order.Id == Id)
 }

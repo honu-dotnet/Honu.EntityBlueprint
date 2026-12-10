@@ -24,6 +24,10 @@ public sealed partial class ModelLoader
     /// The <c>includes:</c> of each entity, resolved once all mixins are read.
     /// </summary>
     readonly Dictionary<EntityDef, YamlNode> _includes = [];
+    /// <summary>
+    /// The <c>extends:</c> of each entity, resolved once all entities are read.
+    /// </summary>
+    readonly Dictionary<EntityDef, YamlNode> _extends = [];
 
     public IReadOnlyList<ModelDiagnostic> Diagnostics => _diagnostics;
     public IEnumerable<ModelDiagnostic> Errors => _diagnostics.Where(d => d.IsError);
@@ -40,6 +44,7 @@ public sealed partial class ModelLoader
         var relationEntries = LoadSections(model, root);
         ResolvePropertyTypes(model);
         ResolveIncludes(model);
+        ResolveBases(model);
         foreach (var entry in relationEntries)
             LoadRelation(model, entry);
 
@@ -185,6 +190,8 @@ public sealed partial class ModelLoader
     /// Product:
     ///   plural: Products              # optional
     ///   includes: [Auditable]         # optional, mixins
+    ///   extends: Item                 # optional, base entity
+    ///   abstract: true                # optional
     ///   properties: { ... }
     ///   ef: { table: CatalogProducts } # hints for one target
     /// </code>
@@ -203,10 +210,41 @@ public sealed partial class ModelLoader
                 entity.Plural = Scalar(value);
             else if (key == "includes")
                 _includes[entity] = value;
+            else if (key == "extends")
+                _extends[entity] = value;
+            else if (key == "abstract")
+            {
+                var flag = Scalar(value);
+                if (flag is "true" or "false") entity.IsAbstract = flag == "true";
+                else Error(value, $"entity {entity.Name}: abstract must be true or false, not '{flag}'");
+            }
             else if (value is YamlMappingNode)
                 AddHint(model, entity.Hints, keyNode, value, $"entity {entity.Name}");
             else
-                Error(keyNode, $"entity {entity.Name}: unknown key '{key}' (expected properties, plural, includes or a target hint mapping like 'ef: {{...}}')");
+                Error(keyNode, $"entity {entity.Name}: unknown key '{key}' (expected properties, plural, includes, extends, abstract or a target hint mapping like 'ef: {{...}}')");
+        }
+    }
+
+    /// <summary>
+    /// <c>extends: Payment</c>. A base that would close a cycle is reported and not set, so the
+    /// rest of the model can rely on every hierarchy having a root.
+    /// </summary>
+    void ResolveBases(ModelDef model)
+    {
+        foreach (var (entity, node) in _extends)
+        {
+            var name = Scalar(node);
+            if (name == "") continue;
+            var baseEntity = model.FindEntity(name);
+            if (baseEntity == null)
+                Error(node, $"entity {entity.Name}: extends unknown entity '{name}'");
+            else if (baseEntity == entity || baseEntity.Ancestors.Contains(entity))
+                Error(node, $"entity {entity.Name}: extends {name}, which {(baseEntity == entity ? "is the entity itself" : $"already extends {entity.Name}")} – inheritance cycle");
+            else
+            {
+                entity.Base = baseEntity;
+                baseEntity.Derived.Add(entity);
+            }
         }
     }
 

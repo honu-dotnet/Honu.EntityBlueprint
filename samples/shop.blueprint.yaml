@@ -67,6 +67,26 @@ entities:
     properties:
       Name: string(50) unique
 
+  # Inheritance: an entity extends another one. The root of the hierarchy has the key; each
+  # target stores the hierarchy its own default way (EF Core: one table with a discriminator,
+  # XPO: a table per class, LiteDB: the root's collection with the type in _type).
+  Payment:
+    abstract: true                     # only CardPayment and BankTransfer are stored
+    properties:
+      Amount: decimal(18,2)
+      PaidAt: datetime
+
+  CardPayment:
+    extends: Payment
+    properties:
+      CardLast4: string(4)
+      AuthCode:  string(20)? unique
+
+  BankTransfer:
+    extends: Payment
+    properties:
+      Iban: string(34) index
+
 # Relations:  Entity.navigation  <multiplicity>--<multiplicity>  Entity.navigation  [owned]
 #   multiplicity: 1 | 0..1 | *   (UML style: the number next to an entity says how many of it the other side has)
 #   owned = the left side owns the right side (composition): cascade delete, embedded document in LiteDB
@@ -79,3 +99,5 @@ relations:
   - Order.ShippingAddress *--0..1 Address
   - Customer.Addresses  *--*     Address.Customers
   - Product.Tags        *--*     Tag.Products
+  - Order.Payments      1--*     Payment.Order             # to the base: any kind of payment
+  - CardPayment.BillingAddress *--0..1 Address             # from a derived entity

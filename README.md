@@ -58,7 +58,12 @@ same blueprint produces the code or the diagram for that target.
   without rewriting the model.
 - **Shared properties without copy-paste.** A mixin such as `Auditable: { CreatedAt: datetime }`
   is included by any entity with `includes: [Auditable]`. Each of them gets the properties and
-  implements the generated `IAuditable` interface, so common logic is written once.
+  implements the generated `IAuditable` interface, so common logic is written once
+  ([more](https://github.com/honu-dotnet/Honu.EntityBlueprint/wiki/Model-Format#mixins)).
+- **Inheritance.** `extends: Payment` and `abstract: true` give a real class hierarchy with
+  relations to the base type. Each target stores it its own natural way: one table with a
+  discriminator in EF Core, a table per class in XPO, the base collection with `_type` in LiteDB
+  ([more](https://github.com/honu-dotnet/Honu.EntityBlueprint/wiki/Model-Format#inheritance)).
 - **Relations the way you draw them.** `1--*`, `*--*`, `0..1`, and `owned` for composition, which
   maps to aggregation in XPO, cascade delete in EF Core and embedded documents in LiteDB.
 - **Deterministic.** The same model always produces the same code, so diffs stay reviewable. Let

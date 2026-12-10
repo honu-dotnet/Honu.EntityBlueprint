@@ -24,16 +24,20 @@ static class ModelFocus
         return true;
     }
 
-    // Breadth-first search over relations, in both directions.
+    // Breadth-first search over relations and inheritance (base <-> derived), in both directions.
     static HashSet<EntityDef> Neighbourhood(ModelDef model, EntityDef start, int depth)
     {
+        var links = model.Relations.Select(r => (r.Principal, r.Dependent))
+            .Concat(model.Entities.Where(e => e.Base != null).Select(e => (Principal: e.Base!, Dependent: e)))
+            .ToList();
+
         var found = new HashSet<EntityDef> { start };
         var frontier = new List<EntityDef> { start };
         for (int hop = 0; hop < depth; hop++)
         {
             var next = new List<EntityDef>();
-            foreach (var relation in model.Relations)
-            foreach (var (from, to) in new[] { (relation.Principal, relation.Dependent), (relation.Dependent, relation.Principal) })
+            foreach (var (a, b) in links)
+            foreach (var (from, to) in new[] { (a, b), (b, a) })
                 if (frontier.Contains(from) && found.Add(to)) next.Add(to);
             frontier = next;
         }

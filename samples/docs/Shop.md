@@ -51,6 +51,18 @@ erDiagram
         int Id PK
         string Name UK "max 50"
     }
+    Payment {
+        int Id PK
+        decimal Amount "18,2"
+        datetime PaidAt
+    }
+    CardPayment {
+        string CardLast4 "max 4"
+        string AuthCode UK "max 20, null"
+    }
+    BankTransfer {
+        string Iban "max 34, index"
+    }
     Customer ||--o| CustomerProfile : "Profile / Customer (owns)"
     Customer ||..o{ Order : "Orders / Customer"
     Order ||--o{ OrderItem : "Items / Order (owns)"
@@ -58,4 +70,8 @@ erDiagram
     Address |o..o{ Order : "- / ShippingAddress"
     Customer }o..o{ Address : "Addresses / Customers"
     Product }o..o{ Tag : "Tags / Products"
+    Order ||..o{ Payment : "Payments / Order"
+    Address |o..o{ CardPayment : "- / BillingAddress"
+    CardPayment |o..|| Payment : "is a"
+    BankTransfer |o..|| Payment : "is a"
 ```

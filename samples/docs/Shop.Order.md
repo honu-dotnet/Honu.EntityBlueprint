@@ -36,8 +36,14 @@ erDiagram
         int Quantity
         decimal UnitPrice "18,2"
     }
+    Payment {
+        int Id PK
+        decimal Amount "18,2"
+        datetime PaidAt
+    }
     Customer ||..o{ Order : "Orders / Customer"
     Order ||--o{ OrderItem : "Items / Order (owns)"
     Address |o..o{ Order : "- / ShippingAddress"
     Customer }o..o{ Address : "Addresses / Customers"
+    Order ||..o{ Payment : "Payments / Order"
 ```
