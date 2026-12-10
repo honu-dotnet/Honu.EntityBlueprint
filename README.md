@@ -141,3 +141,7 @@ Versions up to `0.1.0` installed the command as `honu-ear`. Only the name change
 your scripts, and in a repository with a local tool run
 `dotnet tool update Honu.EntityBlueprint.Tool --prerelease`. Existing `*.model.yaml` files work as
 they are; renaming them to `*.blueprint.yaml` is optional.
+
+## License
+
+[MIT](LICENSE)
