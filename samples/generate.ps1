@@ -26,5 +26,6 @@ function Invoke-Generator {
 Invoke-Generator -t xpo     -o ([IO.Path]::Combine($PSScriptRoot, 'Shop.Xpo', 'Generated'))
 Invoke-Generator -t ef      -o ([IO.Path]::Combine($PSScriptRoot, 'Shop.Ef', 'Generated'))
 Invoke-Generator -t litedb  -o ([IO.Path]::Combine($PSScriptRoot, 'Shop.LiteDb', 'Generated'))
+Invoke-Generator -t dto     -o ([IO.Path]::Combine($PSScriptRoot, 'Shop.Dto', 'Generated'))
 Invoke-Generator -t mermaid -o (Join-Path $PSScriptRoot 'docs')
 Invoke-Generator -t mermaid -o (Join-Path $PSScriptRoot 'docs') --focus Order --depth 1

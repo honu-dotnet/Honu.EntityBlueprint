@@ -59,7 +59,7 @@ honu-blueprint shop.blueprint.yaml -t ef -o Data/Generated
 ```
 
 That gives you entities, foreign keys, `IEntityTypeConfiguration` classes with lengths, indexes
-and delete behaviour, and a `DbContext`. Switch `-t ef` to `xpo`, `litedb` or `mermaid` and the
+and delete behaviour, and a `DbContext`. Switch `-t ef` to `xpo`, `litedb`, `dto` or `mermaid` and the
 same blueprint produces the code or the diagram for that target.
 
 With `-t mermaid` the blueprint above becomes this ER diagram (solid line = owned, dashed =

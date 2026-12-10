@@ -125,8 +125,9 @@ jobs:
           }
 
       # Each sample runs its generated code against a real database (SQLite for EF Core and
-      # XPO, an in-memory LiteDB) and exits non-zero on the first failed check. The samples do
-      # not reference the library, so they need none of the version properties.
+      # XPO, an in-memory LiteDB; Shop.Dto checks change notification and JSON) and exits non-zero
+      # on the first failed check. The samples do not reference the library, so they need none of
+      # the version properties.
       - name: Smoke test - EF Core
         run: dotnet run --project samples/Shop.Ef -c ${{ env.CONFIGURATION }}
 
@@ -135,6 +136,9 @@ jobs:
 
       - name: Smoke test - LiteDB
         run: dotnet run --project samples/Shop.LiteDb -c ${{ env.CONFIGURATION }}
+
+      - name: Smoke test - DTO
+        run: dotnet run --project samples/Shop.Dto -c ${{ env.CONFIGURATION }}
 
       # What gets released. ci.yml and publish.yml push and attach every package packed here,
       # so this list is the only place that decides it.
