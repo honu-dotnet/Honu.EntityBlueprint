@@ -62,6 +62,8 @@ same blueprint produces the code or the diagram for that target.
 - **Deterministic output**, so diffs stay reviewable.
 - **Plain Scriban templates:** change a mapping or add a target without recompiling.
 - **Errors with line numbers**, reported before any code is written.
+- **Ready for AI coding agents:** `--agent-help` prints instructions matching the installed
+  version, and `--init-agents` points `AGENTS.md` to them.
 
 ## Documentation
 

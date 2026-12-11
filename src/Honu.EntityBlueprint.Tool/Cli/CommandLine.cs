@@ -12,6 +12,9 @@ sealed class CommandLine
           honu-blueprint <blueprint.yaml> -t <target> [-t <target> ...] -o <output folder> [options]
           honu-blueprint <blueprint.yaml> --check             validate the blueprint only
           honu-blueprint --list                               list available targets
+          honu-blueprint --agent-help                         print instructions for AI coding agents
+          honu-blueprint [<blueprint.yaml>] --init-agents     add or update a section in AGENTS.md
+                                                              that points agents to --agent-help
 
         options:
           -t, --target <target>  xpo | ef | litedb | dto | mermaid | path to a template folder
@@ -19,6 +22,7 @@ sealed class CommandLine
           --templates <folder>   folder containing the targets (default: templates next to the tool)
           --focus <Entity>       keep only the part of the model around this entity (for diagrams)
           --depth <n>            how many relation hops --focus keeps, default 1
+          --agents-file <file>   file that --init-agents writes to, default AGENTS.md
 
         *.g.* files in the output folder that the generator no longer produces are deleted.
         """;
@@ -32,6 +36,9 @@ sealed class CommandLine
     public bool CheckOnly { get; private set; }
     public bool ListTargets { get; private set; }
     public bool ShowHelp { get; private set; }
+    public bool ShowAgentHelp { get; private set; }
+    public bool InitAgents { get; private set; }
+    public string AgentsFile { get; private set; } = "AGENTS.md";
 
     /// <summary>
     /// True when there is enough to do something: a model to check, or a model, targets and an output folder.
@@ -60,6 +67,9 @@ sealed class CommandLine
                     break;
                 case "--check": cli.CheckOnly = true; break;
                 case "--list": cli.ListTargets = true; break;
+                case "--agent-help": cli.ShowAgentHelp = true; break;
+                case "--init-agents": cli.InitAgents = true; break;
+                case "--agents-file": cli.AgentsFile = Value(); break;
                 case "-h" or "--help":
                     cli.ShowHelp = true;
                     return cli;
