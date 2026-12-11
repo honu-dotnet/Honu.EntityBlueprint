@@ -14,13 +14,19 @@ static class ModelFocus
     public static bool Apply(ModelDef model, string name, int depth)
     {
         var start = model.FindEntity(name);
-        if (start == null) return false;
+        if (start == null)
+        {
+            return false;
+        }
 
         var keep = Neighbourhood(model, start, depth);
         model.Entities.RemoveAll(e => !keep.Contains(e));
         model.Relations.RemoveAll(r => !keep.Contains(r.Principal) || !keep.Contains(r.Dependent));
         foreach (var entity in model.Entities)
+        {
             entity.Navigations.RemoveAll(n => !keep.Contains(n.Target));
+        }
+
         return true;
     }
 
@@ -37,8 +43,16 @@ static class ModelFocus
         {
             var next = new List<EntityDef>();
             foreach (var (a, b) in links)
-            foreach (var (from, to) in new[] { (a, b), (b, a) })
-                if (frontier.Contains(from) && found.Add(to)) next.Add(to);
+            {
+                foreach (var (from, to) in new[] { (a, b), (b, a) })
+                {
+                    if (frontier.Contains(from) && found.Add(to))
+                    {
+                        next.Add(to);
+                    }
+                }
+            }
+
             frontier = next;
         }
         return found;

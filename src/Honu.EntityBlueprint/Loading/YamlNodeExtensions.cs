@@ -24,8 +24,13 @@ static class YamlNodeExtensions
     {
         var result = new ScriptObject();
         if (node is YamlMappingNode map)
+        {
             foreach (var (key, value) in map.Children)
+            {
                 result[key.Key()] = ToScriptValue(value);
+            }
+        }
+
         return result;
     }
 

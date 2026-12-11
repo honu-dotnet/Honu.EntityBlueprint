@@ -38,7 +38,10 @@ public sealed partial class ModelLoader
     public ModelDef? Load(string path, IReadOnlyCollection<string>? knownTargets = null)
     {
         var root = ReadYaml(path);
-        if (root == null) return null;
+        if (root == null)
+        {
+            return null;
+        }
 
         var model = new ModelDef { SourceFile = Path.GetFileName(path) };
         var relationEntries = LoadSections(model, root);
@@ -46,7 +49,9 @@ public sealed partial class ModelLoader
         ResolveIncludes(model);
         ResolveBases(model);
         foreach (var entry in relationEntries)
+        {
             LoadRelation(model, entry);
+        }
 
         _diagnostics.AddRange(ModelValidator.Validate(model, knownTargets));
         return Errors.Any() ? null : model;
@@ -66,7 +71,11 @@ public sealed partial class ModelLoader
             return null;
         }
 
-        if (stream.Documents.FirstOrDefault()?.RootNode is YamlMappingNode root) return root;
+        if (stream.Documents.FirstOrDefault()?.RootNode is YamlMappingNode root)
+        {
+            return root;
+        }
+
         Error(1, "model file must be a YAML mapping");
         return null;
     }
@@ -90,7 +99,10 @@ public sealed partial class ModelLoader
                 case "idType":
                     model.IdType = Scalar(value);
                     if (model.IdType is not ("int" or "long" or "guid"))
+                    {
                         Error(value, $"idType must be int, long or guid, not '{model.IdType}'");
+                    }
+
                     break;
                 case "targets":
                     LoadTargetOptions(model, value);
@@ -105,8 +117,15 @@ public sealed partial class ModelLoader
                     LoadEntities(model, value);
                     break;
                 case "relations":
-                    if (value is YamlSequenceNode list) relationEntries.AddRange(list.Children);
-                    else Error(value, "relations must be a list");
+                    if (value is YamlSequenceNode list)
+                    {
+                        relationEntries.AddRange(list.Children);
+                    }
+                    else
+                    {
+                        Error(value, "relations must be a list");
+                    }
+
                     break;
                 default:
                     Error(keyNode, $"unknown top-level key '{keyNode.Key()}'");
@@ -114,8 +133,16 @@ public sealed partial class ModelLoader
             }
         }
 
-        if (model.Name == "") Error(1, "missing 'model: <Name>'");
-        if (model.Namespace == "") model.Namespace = model.Name;
+        if (model.Name == "")
+        {
+            Error(1, "missing 'model: <Name>'");
+        }
+
+        if (model.Namespace == "")
+        {
+            model.Namespace = model.Name;
+        }
+
         return relationEntries;
     }
 
@@ -128,7 +155,9 @@ public sealed partial class ModelLoader
 
         model.Targets = targets.ToScriptObject();
         foreach (var (name, _) in targets.Children)
+        {
             model.TargetUses.Add(new TargetUse(name.Key(), "targets", name.Line()));
+        }
     }
 
     /// <summary>
@@ -144,9 +173,13 @@ public sealed partial class ModelLoader
             model.Enums.Add(en);
 
             if (valuesNode is YamlSequenceNode values)
+            {
                 en.Values.AddRange(values.Select(Identifier));
+            }
             else
+            {
                 Error(valuesNode, $"enum {en.Name}: values must be a list, e.g. [A, B, C]");
+            }
         }
     }
 
@@ -167,7 +200,11 @@ public sealed partial class ModelLoader
         {
             var mixin = new MixinDef { Name = Identifier(nameNode), Line = nameNode.Line() };
             model.Mixins.Add(mixin);
-            if (body is YamlScalarNode { Value: null or "" }) continue; // reported by the validator
+            if (body is YamlScalarNode { Value: null or "" })
+            {
+                continue; // reported by the validator
+            }
+
             LoadProperties(model, mixin.Name, $"mixin {mixin.Name}", mixin.Properties, body);
         }
     }
@@ -181,7 +218,10 @@ public sealed partial class ModelLoader
             var entity = new EntityDef { Name = Identifier(nameNode), Line = nameNode.Line() };
             model.Entities.Add(entity);
             LoadEntityBody(model, entity, body);
-            if (entity.Plural == "") entity.Plural = Naming.Pluralize(entity.Name);
+            if (entity.Plural == "")
+            {
+                entity.Plural = Naming.Pluralize(entity.Name);
+            }
         }
     }
 
@@ -198,30 +238,52 @@ public sealed partial class ModelLoader
     /// </summary>
     void LoadEntityBody(ModelDef model, EntityDef entity, YamlNode body)
     {
-        if (body is YamlScalarNode { Value: null or "" }) return; // an entity with nothing under it
+        if (body is YamlScalarNode { Value: null or "" })
+        {
+            return; // an entity with nothing under it
+        }
+
         if (body is not YamlMappingNode map) { Error(body, $"entity {entity.Name} must be a mapping"); return; }
 
         foreach (var (keyNode, value) in map.Children)
         {
             var key = keyNode.Key();
             if (key == "properties")
+            {
                 LoadProperties(model, entity.Name, $"{entity.Name}.properties", entity.Properties, value);
+            }
             else if (key == "plural")
+            {
                 entity.Plural = Scalar(value);
+            }
             else if (key == "includes")
+            {
                 _includes[entity] = value;
+            }
             else if (key == "extends")
+            {
                 _extends[entity] = value;
+            }
             else if (key == "abstract")
             {
                 var flag = Scalar(value);
-                if (flag is "true" or "false") entity.IsAbstract = flag == "true";
-                else Error(value, $"entity {entity.Name}: abstract must be true or false, not '{flag}'");
+                if (flag is "true" or "false")
+                {
+                    entity.IsAbstract = flag == "true";
+                }
+                else
+                {
+                    Error(value, $"entity {entity.Name}: abstract must be true or false, not '{flag}'");
+                }
             }
             else if (value is YamlMappingNode)
+            {
                 AddHint(model, entity.Hints, keyNode, value, $"entity {entity.Name}");
+            }
             else
+            {
                 Error(keyNode, $"entity {entity.Name}: unknown key '{key}' (expected properties, plural, includes, extends, abstract or a target hint mapping like 'ef: {{...}}')");
+            }
         }
     }
 
@@ -234,12 +296,20 @@ public sealed partial class ModelLoader
         foreach (var (entity, node) in _extends)
         {
             var name = Scalar(node);
-            if (name == "") continue;
+            if (name == "")
+            {
+                continue;
+            }
+
             var baseEntity = model.FindEntity(name);
             if (baseEntity == null)
+            {
                 Error(node, $"entity {entity.Name}: extends unknown entity '{name}'");
+            }
             else if (baseEntity == entity || baseEntity.Ancestors.Contains(entity))
+            {
                 Error(node, $"entity {entity.Name}: extends {name}, which {(baseEntity == entity ? "is the entity itself" : $"already extends {entity.Name}")} – inheritance cycle");
+            }
             else
             {
                 entity.Base = baseEntity;
@@ -273,7 +343,11 @@ public sealed partial class ModelLoader
             foreach (var nameNode in names)
             {
                 var name = Scalar(nameNode);
-                if (name == "") continue;
+                if (name == "")
+                {
+                    continue;
+                }
+
                 var mixin = model.Mixins.FirstOrDefault(m => m.Name == name);
                 if (mixin == null)
                 {
@@ -283,7 +357,9 @@ public sealed partial class ModelLoader
                     Error(nameNode, $"entity {entity.Name}: unknown mixin '{name}' ({known})");
                 }
                 else if (entity.Mixins.Contains(mixin))
+                {
                     Error(nameNode, $"entity {entity.Name}: mixin {name} is included twice");
+                }
                 else
                 {
                     entity.Mixins.Add(mixin);
@@ -303,15 +379,23 @@ public sealed partial class ModelLoader
             .Concat(model.Entities.Select(e => (e.Name, e.Properties)));
 
         foreach (var (owner, properties) in owners)
-        foreach (var prop in properties.Where(p => p.Type != "")) // "" = spec not parsed, already reported
+        {
+            foreach (var prop in properties.Where(p => p.Type != "")) // "" = spec not parsed, already reported
         {
             var where = $"{owner}.{prop.Name}";
             if (model.Enums.Any(e => e.Name == prop.Type))
-                prop.IsEnum = true;
-            else if (model.FindEntity(prop.Type) != null)
-                Error(prop.Line, $"{where}: '{prop.Type}' is an entity – reference it with a relation, e.g. '{where} *--1 {prop.Type}'");
-            else if (!BuiltInTypes.Contains(prop.Type))
-                Error(prop.Line, $"{where}: unknown type '{prop.Type}' (built-in: {string.Join(", ", BuiltInTypes.All)}, or an enum)");
+                {
+                    prop.IsEnum = true;
+                }
+                else if (model.FindEntity(prop.Type) != null)
+                {
+                    Error(prop.Line, $"{where}: '{prop.Type}' is an entity – reference it with a relation, e.g. '{where} *--1 {prop.Type}'");
+                }
+                else if (!BuiltInTypes.Contains(prop.Type))
+                {
+                    Error(prop.Line, $"{where}: unknown type '{prop.Type}' (built-in: {string.Join(", ", BuiltInTypes.All)}, or an enum)");
+                }
+            }
         }
     }
 
@@ -328,7 +412,11 @@ public sealed partial class ModelLoader
 
     string Scalar(YamlNode node)
     {
-        if (node is YamlScalarNode scalar) return scalar.Value ?? "";
+        if (node is YamlScalarNode scalar)
+        {
+            return scalar.Value ?? "";
+        }
+
         Error(node, "expected a single value");
         return "";
     }
@@ -337,7 +425,11 @@ public sealed partial class ModelLoader
 
     string Identifier(string name, YamlNode node)
     {
-        if (!Naming.IsIdentifier(name)) Error(node, $"'{name}' is not a valid identifier");
+        if (!Naming.IsIdentifier(name))
+        {
+            Error(node, $"'{name}' is not a valid identifier");
+        }
+
         return name;
     }
 
