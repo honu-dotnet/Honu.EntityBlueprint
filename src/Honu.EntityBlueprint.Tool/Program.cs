@@ -22,6 +22,17 @@ static class Program
             return 0;
         }
 
+        if (cli.ShowAgentHelp)
+        {
+            Console.Write(AgentInstructions.Guide());
+            return 0;
+        }
+
+        if (cli.InitAgents)
+        {
+            return InitAgents(cli);
+        }
+
         if (cli.ListTargets)
         {
             foreach (var name in TargetFolders.Bundled(cli.TemplatesRoot))
@@ -73,6 +84,26 @@ static class Program
             return 1;
         }
 
+        return 0;
+    }
+
+    static int InitAgents(CommandLine cli)
+    {
+        if (cli.ModelPath != null && !File.Exists(cli.ModelPath))
+        {
+            Console.Error.WriteLine($"--init-agents: blueprint '{cli.ModelPath}' not found");
+            return 1;
+        }
+
+        var outcome = AgentInstructions.WriteSection(cli.AgentsFile, cli.ModelPath);
+        var what = outcome switch
+        {
+            AgentInstructions.Outcome.Created => "created",
+            AgentInstructions.Outcome.Added => "section added",
+            AgentInstructions.Outcome.Updated => "section updated",
+            _ => "up to date",
+        };
+        Console.WriteLine($"{cli.AgentsFile}: {what}");
         return 0;
     }
 

@@ -125,7 +125,8 @@ erDiagram
 - **Relations the way you draw them.** `1--*`, `*--*`, `0..1`, and `owned` for composition, which
   maps to aggregation in XPO, cascade delete in EF Core and embedded documents in LiteDB.
 - **Deterministic.** The same model always produces the same code, so diffs stay reviewable. Let
-  an AI assistant edit the model; the generator never guesses.
+  an AI assistant edit the model; the generator never guesses, and `--agent-help` tells the
+  assistant how ([more](#ai-coding-agents)).
 - **Your rules.** Generation rules are plain Scriban templates. Change a mapping or add a target
   (Dapper, TypeScript types…) without recompiling anything.
 - **Diagrams on demand.** A Mermaid ER diagram of the whole model, or just the neighbourhood of one
@@ -146,6 +147,24 @@ honu-blueprint shop.blueprint.yaml -t ef -o Data/Generated
 To pin the version for a whole repository, install it as a local tool instead
 (`dotnet new tool-manifest`, then `dotnet tool install Honu.EntityBlueprint.Tool --prerelease`)
 and run it as `dotnet honu-blueprint`.
+
+### AI coding agents
+
+`honu-blueprint --agent-help` prints instructions for an AI coding agent: the workflow (edit the
+blueprint, `--check`, regenerate, build), the rules (never edit `*.g.*` files, hand-written code
+goes in the other half of the partial class) and the blueprint format. They are part of the tool,
+so they always match the installed version.
+
+To point every agent that reads `AGENTS.md` (Codex, Copilot, Cursor, Gemini and others) to them,
+run this in the root of your repository:
+
+```powershell
+honu-blueprint Model/shop.blueprint.yaml --init-agents
+```
+
+It adds a short section to `AGENTS.md`, or updates the one it added before, and leaves the rest of
+the file alone. Use `--agents-file CLAUDE.md` for another file, or import `AGENTS.md` from
+`CLAUDE.md` with `@AGENTS.md`.
 
 ### Building from source
 

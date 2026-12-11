@@ -21,6 +21,8 @@
 
   <ItemGroup>
     <None Include="templates\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- the guide for AI coding agents, printed by the agent-help option -->
+    <EmbeddedResource Include="Agents\AgentGuide.md" LogicalName="AgentGuide.md" />
   </ItemGroup>
 
 </Project>
