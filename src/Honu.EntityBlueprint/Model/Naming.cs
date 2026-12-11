@@ -36,11 +36,16 @@ public static class Naming
     public static string Pluralize(string name)
     {
         if (name.Length > 1 && name.EndsWith('y') && !IsVowel(name[^2]))
+        {
             return name[..^1] + "ies";
+        }
 
         string[] sibilantEndings = ["s", "x", "z", "ch", "sh"];
+        
         if (sibilantEndings.Any(name.EndsWith))
+        { 
             return name + "es";
+        }
 
         return name + "s";
     }

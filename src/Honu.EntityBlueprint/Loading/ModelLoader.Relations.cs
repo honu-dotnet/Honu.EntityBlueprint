@@ -33,7 +33,10 @@ public sealed partial class ModelLoader
     void LoadRelation(ModelDef model, YamlNode node)
     {
         var entry = ReadRelationEntry(model, node);
-        if (entry == null) return;
+        if (entry == null)
+        {
+            return;
+        }
 
         var text = entry.Text;
         var match = RelationSyntax.Match(text.Trim());
@@ -45,13 +48,22 @@ public sealed partial class ModelLoader
 
         foreach (var flag in SplitWords(match.Groups["flags"].Value))
         {
-            if (flag == "owned") entry.Owned = true;
-            else Error(node, $"relation '{text}': unknown flag '{flag}' (allowed: owned)");
+            if (flag == "owned")
+            {
+                entry.Owned = true;
+            }
+            else
+            {
+                Error(node, $"relation '{text}': unknown flag '{flag}' (allowed: owned)");
+            }
         }
 
         var left = ReadEnd(model, match, "left", text, node);
         var right = ReadEnd(model, match, "right", text, node);
-        if (left == null || right == null) return;
+        if (left == null || right == null)
+        {
+            return;
+        }
 
         var relation = Build(entry, left.Value, right.Value, node);
         model.Relations.Add(relation);
@@ -61,7 +73,10 @@ public sealed partial class ModelLoader
     RelationEntry? ReadRelationEntry(ModelDef model, YamlNode node)
     {
         if (node is YamlScalarNode line)
+        {
             return new RelationEntry { Text = line.Value ?? "" };
+        }
+
         if (node is not YamlMappingNode map)
         {
             Error(node, "relation must be a string or a mapping with 'rel:'");
@@ -78,15 +93,25 @@ public sealed partial class ModelLoader
                 case "name": entry.Name = Scalar(value); break;
                 case "owned": entry.Owned = Scalar(value) == "true"; break;
                 default:
-                    if (value is YamlMappingNode) hintNodes.Add((keyNode, value));
-                    else Error(keyNode, $"relation: unknown key '{keyNode.Key()}' (expected rel, name, owned or a target hint mapping)");
+                    if (value is YamlMappingNode)
+                    {
+                        hintNodes.Add((keyNode, value));
+                    }
+                    else
+                    {
+                        Error(keyNode, $"relation: unknown key '{keyNode.Key()}' (expected rel, name, owned or a target hint mapping)");
+                    }
+
                     break;
             }
         }
 
         // Hints are added once rel: is known, so that messages can name the relation.
         foreach (var (target, value) in hintNodes)
+        {
             AddHint(model, entry.Hints, target, value, $"relation '{entry.Text}'");
+        }
+
         return entry;
     }
 
@@ -117,7 +142,10 @@ public sealed partial class ModelLoader
         if (!isManyToMany && left.Multiplicity == "*")
         {
             if (entry.Owned)
+            {
                 Error(node, $"relation '{text}': 'owned' means the left side owns the right side; write the owner on the left");
+            }
+
             (left, right) = (right, left);
         }
         var (principal, dependent) = (left, right);
@@ -143,16 +171,26 @@ public sealed partial class ModelLoader
         if (isManyToMany)
         {
             if (principal.Navigation == null || dependent.Navigation == null)
+            {
                 Error(node, $"relation '{text}': M:N needs navigation names on both sides");
+            }
+
             if (entry.Owned)
+            {
                 Error(node, $"relation '{text}': M:N cannot be 'owned'");
+            }
         }
         else
         {
             if (dependent.Navigation == null)
+            {
                 Error(node, $"relation '{text}': the dependent side ({dependent.Entity.Name}) needs a navigation name – it holds the foreign key");
+            }
+
             if (entry.Owned)
+            {
                 SetOwner(relation, node);
+            }
         }
         return relation;
     }
@@ -162,9 +200,15 @@ public sealed partial class ModelLoader
         var text = relation.Source;
         var owned = relation.Dependent;
         if (relation.PrincipalMultiplicity != "1")
+        {
             Error(node, $"relation '{text}': owned entity must have exactly one owner (use 1--…)");
+        }
+
         if (owned.OwnedBy != null)
+        {
             Error(node, $"relation '{text}': {owned.Name} is already owned by {owned.OwnedBy.Principal.Name}");
+        }
+
         owned.OwnedBy = relation;
     }
 
@@ -179,6 +223,7 @@ public sealed partial class ModelLoader
     void AddNavigations(RelationDef relation, YamlNode node)
     {
         if (relation.PrincipalNav != null)
+        {
             AddNavigation(relation.Principal, new NavDef
             {
                 Name = relation.PrincipalNav,
@@ -188,8 +233,10 @@ public sealed partial class ModelLoader
                 IsPrincipalSide = true,
                 IsCollection = !relation.IsOneToOne, // the principal of 1:N and M:N sees many
             }, node);
+        }
 
         if (relation.DependentNav != null)
+        {
             AddNavigation(relation.Dependent, new NavDef
             {
                 Name = relation.DependentNav,
@@ -199,6 +246,7 @@ public sealed partial class ModelLoader
                 IsPrincipalSide = false,
                 IsCollection = relation.IsManyToMany, // a dependent of 1:N sees one principal
             }, node);
+        }
     }
 
     void AddNavigation(EntityDef entity, NavDef navigation, YamlNode node)

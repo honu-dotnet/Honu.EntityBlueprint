@@ -19,7 +19,11 @@ static class TargetFolders
     /// </summary>
     public static string? Resolve(string templatesRoot, string target)
     {
-        if (Directory.Exists(target)) return target;
+        if (Directory.Exists(target))
+        {
+            return target;
+        }
+
         var bundled = Path.Combine(templatesRoot, target);
         return Directory.Exists(bundled) ? bundled : null;
     }

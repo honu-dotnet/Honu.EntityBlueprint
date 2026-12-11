@@ -1,0 +1,9 @@
+[*.cs]
+# Folders split the code by domain (Model, Loading, Validation, ...); the namespace stays one per
+# assembly, so users of the library need a single `using Honu.EntityBlueprint;`.
+dotnet_style_namespace_match_folder = false
+dotnet_diagnostic.IDE0130.severity = none
+
+# Every if/else/for/foreach/while/using/lock body is a block in braces, even a single line.
+csharp_prefer_braces = true:warning
+dotnet_diagnostic.IDE0011.severity = warning

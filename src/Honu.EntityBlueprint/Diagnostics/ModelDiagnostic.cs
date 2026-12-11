@@ -1,7 +1,5 @@
 namespace Honu.EntityBlueprint;
 
-public enum Severity { Error, Warning }
-
 /// <summary>
 /// A problem found in a model file. Errors stop generation; warnings are only reported.
 /// </summary>

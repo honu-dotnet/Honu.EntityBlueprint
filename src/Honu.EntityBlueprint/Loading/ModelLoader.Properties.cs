@@ -57,15 +57,24 @@ public sealed partial class ModelLoader
         {
             var key = keyNode.Key();
             if (key == "type")
+            {
                 type = Scalar(value);
+            }
             else if (key is "unique" or "index")
             {
-                if (Scalar(value) == "true") flags.Add(key);
+                if (Scalar(value) == "true")
+                {
+                    flags.Add(key);
+                }
             }
             else if (value is YamlMappingNode)
+            {
                 AddHint(model, prop.Hints, keyNode, value, $"{owner}.{prop.Name}");
+            }
             else
+            {
                 Error(keyNode, $"{owner}.{prop.Name}: unknown key '{key}'");
+            }
         }
         return string.Join(" ", [type, .. flags]);
     }
@@ -110,16 +119,26 @@ public sealed partial class ModelLoader
 
             case ("string", [var lengthText]):
                 if (int.TryParse(lengthText, out var length) && length > 0)
+                {
                     prop.Length = length;
+                }
                 else
+                {
                     Error(node, $"{where}: string length must be a positive number or 'max'");
+                }
+
                 break;
 
             case ("decimal", [var precisionText, var scaleText]):
                 if (int.TryParse(precisionText, out var precision) && int.TryParse(scaleText, out var scale))
+                {
                     (prop.Precision, prop.Scale) = (precision, scale);
+                }
                 else
+                {
                     Error(node, $"{where}: decimal expects (precision, scale)");
+                }
+
                 break;
 
             default:

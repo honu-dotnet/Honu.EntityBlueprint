@@ -64,7 +64,11 @@ sealed class CommandLine
                     cli.ShowHelp = true;
                     return cli;
                 default:
-                    if (arg.StartsWith('-') || cli.ModelPath != null) throw new UsageException($"unknown argument {arg}");
+                    if (arg.StartsWith('-') || cli.ModelPath != null)
+                    {
+                        throw new UsageException($"unknown argument {arg}");
+                    }
+
                     cli.ModelPath = arg;
                     break;
             }
@@ -72,5 +76,3 @@ sealed class CommandLine
         return cli;
     }
 }
-
-sealed class UsageException(string message) : Exception(message);
